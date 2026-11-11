@@ -39,6 +39,11 @@ def make_1x1(version: int, level: BeltLevel = BLExpress) -> BalancerBlueprint:
 
     belt_entity = BPEntity(version=version, entity=belt_dict)
 
+    # manually guarantee direction
+    belt_entity.direction = Direction.RIGHT
+
+    logger.debug(f"created belt entity: {belt_entity}")
+
     entity_grid = [[belt_entity, belt_entity]]
 
     return BalancerBlueprint.from_entity_grid(entity_grid)
