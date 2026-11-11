@@ -328,10 +328,10 @@ class BalancerNetwork:
         def rank_bpe(arg: BPEntity.BPEntity) -> int:
             return arg.pos_x + arg.pos_y
 
-        if upstream_net_map is not None:
+        if upstream_net_map is not None and len(upstream_output_belts) > 1 and len(upstream_net_map.keys()) > 0:
             upstream_output_belts.sort(key=lambda x: rank_bpe([k for k, v in upstream_net_map.items() if v == x.dest][0]))
 
-        if downstream_net_map is not None:
+        if downstream_net_map is not None and len(downstream_input_belts) > 1 and len(downstream_net_map.keys()) > 0:
             downstream_input_belts.sort(key=lambda x: rank_bpe([k for k, v in downstream_net_map.items() if v == x.source][0]))
 
         # unmark I/Os in stitching layer, will be trimmed if not connected
@@ -353,7 +353,8 @@ class BalancerNetwork:
 
             logger.info(f"Connecting {input_belt} to {output_belt}")
 
-            if upstream_net_map is not None and downstream_net_map is not None:
+            if (upstream_net_map is not None and downstream_net_map is not None and
+                    len(upstream_net_map.keys()) > 0 and len(downstream_net_map.keys()) > 0):
                 in_ent = [k for k, v in upstream_net_map.items() if v == output_belt.dest][0]
                 out_ent = [k for k, v in downstream_net_map.items() if v == input_belt.source][0]
                 logger.info(f"{in_ent.pos_x}, {in_ent.pos_y} <- {out_ent.pos_x}, {out_ent.pos_y}")
