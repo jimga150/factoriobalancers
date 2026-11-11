@@ -489,9 +489,7 @@ class BalancerBlueprint:
 
         logger.debug(f"making new existing network and mapping")
 
-        # key is BPEntity
-        # value is Belt or Node
-        self.net_mapping = {}
+        self.net_mapping: dict[BPEntity, Belt | Node] = {}
 
         internal_nodes = {}
 
