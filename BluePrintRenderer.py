@@ -21,9 +21,8 @@ asset_dir = "assets"
 ss_imgs = {}
 sprites = {}
 
-# This used to be necessary but it seems like it isnt anymore.
-# Keeping around just in case we get any PyQt errors in this module.
-# from QtAppInst import app
+from QtAppInst import app
+assert app, f"Need QApplication instance for {__name__}"
 
 def fetch_assets():
     logger.debug("Fetching assets from Factorio")
