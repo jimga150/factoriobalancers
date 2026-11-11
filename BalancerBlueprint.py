@@ -128,6 +128,7 @@ class BalancerBlueprint:
 
         partialbp = BalancerBlueprint.from_entity_grid(new_entity_grid)
 
+        partialbp.version = 1 << major_version_offset_bits
         partial_str = partialbp.to_bp_str((0, partialbp.width - 2))
 
         partial_bp_name = f"sbs_partial"
@@ -250,6 +251,7 @@ class BalancerBlueprint:
                     new_entity_grid[y + downstream_y_offset][x + downstream_x_offset] = downstream.entity_grid[y][x]
 
             partialbp = BalancerBlueprint.from_entity_grid(new_entity_grid)
+            partialbp.version = 1 << major_version_offset_bits
             partial_str = partialbp.to_bp_str()
 
             logger.debug(f"Trying inter-balancer spacing of {inter_spacing} (w={partialbp.width}, h={partialbp.height})")
@@ -342,7 +344,7 @@ class BalancerBlueprint:
 
         logger.debug(type(data))
         logger.debug(json.dumps(data, sort_keys=True, indent=4, ))
-        logger.debug(f"Version: {hex(data["version"])}")
+        logger.debug(f"Version: {hex(data["version"])} (major: {int(data["version"]) >> major_version_offset_bits})")
 
         return data
 
@@ -467,7 +469,7 @@ class BalancerBlueprint:
                     continue
                 bp_entity = self.entity_grid[y][x]
                 if bp_entity.is_real():
-                    bp_dict["entities"].append(bp_entity.to_entity_dict())
+                    bp_dict["entities"].append(bp_entity.to_entity_dict(self.version))
         return {"blueprint": bp_dict}
 
     def to_bp_str(self, x_bounds: Optional[tuple[int, int]] = None, y_bounds: Optional[tuple[int, int]] = None) -> str:
@@ -743,6 +745,7 @@ class BalancerBlueprint:
 
         self.net_mapping = None
         self.version = None
+        self.version = BPEntity.default_version
         self.orientation = None
 
         max_x = max_y = 0
@@ -782,10 +785,6 @@ class BalancerBlueprint:
 
                 entity.entity_number = e_num
                 e_num += 1
-
-                if self.version is None:
-                    # pull the version of the blueprint from the first real entity
-                    self.version = entity.version
 
         # reestablish splitter sibling links
         for y in range(len(self.entity_grid)):

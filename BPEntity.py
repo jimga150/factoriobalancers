@@ -161,7 +161,7 @@ class BPEntity:
     NAME_BELT = "transport-belt"
     NAME_UNDERGROUND = "underground-belt"
 
-    default_version = 1
+    default_version = 2 << major_version_offset_bits
 
     def __init__(self, version: int = default_version, entity: Optional[dict] = None):
 
@@ -193,10 +193,9 @@ class BPEntity:
             if level.name in self.name:
                 self.level = level
 
-        self.version = version
         self.entity_number = entity["entity_number"]
 
-        divisor = 2 if self.version >> major_version_offset_bits == 1 else 4
+        divisor = 2 if version >> major_version_offset_bits == 1 else 4
         self.direction = Direction(int(entity["direction"]) / divisor)
 
         try:
@@ -249,14 +248,14 @@ class BPEntity:
     def pos(self) -> tuple[int, int]:
         return self.pos_y, self.pos_x
 
-    def to_entity_dict(self) -> dict:
+    def to_entity_dict(self, version: int) -> dict:
 
         if not self.is_real():
             raise ValueError("This BPEntity is not real")
 
         ans = {"name": self.name}
 
-        ans["direction"] = self.direction.to_int(self.version)
+        ans["direction"] = self.direction.to_int(version)
 
         if self.type != IOType.NONE:
             ans["type"] = str(self.type)
