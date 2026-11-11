@@ -744,7 +744,6 @@ class BalancerBlueprint:
         # sets "bend" of belt entities to ensure correct rendering
 
         self.net_mapping = None
-        self.version = None
         self.version = BPEntity.default_version
         self.orientation = None
 
