@@ -1032,7 +1032,6 @@ class BalancerBlueprint:
 
 
         # 2. find bottommost input
-        bot_inp_x = 0
         bot_inp_y = None
         for y in range(self.height-1, -1, -1):
             # bottom to top
