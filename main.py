@@ -8,6 +8,7 @@ logger = common.setup_logger(__name__)
 
 # TODO: make balancer blueprints
 #   TODO: make NxM balancers
+#       TODO: E2E combining is broken
 #   TODO: generate TU balancers
 #   TODO: generate universal NxM balancers by applying universal method to NxM balancers
 # TODO: generate balancer networks
