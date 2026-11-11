@@ -627,6 +627,7 @@ class BalancerBlueprint:
             # find the location of the corresponding underground
             candidate_x = x
             candidate_y = y
+            x1 = y1 = None
             dist_from_start = 0
             while True:
                 try:
