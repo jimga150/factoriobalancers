@@ -470,10 +470,14 @@ class BalancerBlueprint:
                 bp_entity = self.entity_grid[y][x]
                 if bp_entity.is_real():
                     bp_dict["entities"].append(bp_entity.to_entity_dict(self.version))
+
         return {"blueprint": bp_dict}
 
     def to_bp_str(self, x_bounds: Optional[tuple[int, int]] = None, y_bounds: Optional[tuple[int, int]] = None) -> str:
-        raw_bytes = json.dumps(self.to_bp_dict(x_bounds, y_bounds)).encode('utf-8')
+        data = self.to_bp_dict(x_bounds, y_bounds)
+        raw_bytes = json.dumps(data).encode('utf-8')
+        logger.debug("Returning bp str:")
+        logger.debug(json.dumps(data, sort_keys=True, indent=4, ))
         compressed = zlib.compress(raw_bytes, level=9)
         string = base64.b64encode(compressed).decode('utf-8')
         return '0' + string
