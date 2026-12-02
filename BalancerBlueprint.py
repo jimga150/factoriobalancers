@@ -224,7 +224,7 @@ class BalancerBlueprint:
 
         new_width = upstream.width + downstream.width + max_inter_spacing
 
-        new_entity_grid_templ = []
+        new_entity_grid_templ: EntityGrid = []
         for y in range(new_height):
             new_entity_grid_templ.append([])
             for x in range(new_width):
