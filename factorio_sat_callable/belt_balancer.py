@@ -42,7 +42,7 @@ def belt_balancer(
     if break_symmetry and turn_90:
         raise RuntimeError('--break-symmetry and --90 are mutually exclusive')
 
-    if not ungroup_ios and turn_180:
+    if ungroup_ios and turn_180:
         raise RuntimeError('--turn-180 and --ungroup-ios are mutually exclusive')
 
     network = sat_common.parse_network_str(network)
