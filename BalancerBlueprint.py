@@ -34,10 +34,10 @@ class BalancerBlueprint:
         self.label = None
         self.icons = None
 
-        self.network = None
-        self.net_mapping = None
+        self.network: Optional[BalancerNetwork] = None
+        self.net_mapping: Optional[dict[BPEntity, Belt | Node]] = None
 
-        self.entity_grid: list[list[BPEntity]] = []
+        self.entity_grid: EntityGrid = []
 
     @staticmethod
     def from_bp_str(bp_str: str) -> BalancerBlueprint:
@@ -119,7 +119,7 @@ class BalancerBlueprint:
         new_width = sub_bp.width
         new_height = sub_bp.height * 2
 
-        new_entity_grid = []
+        new_entity_grid: EntityGrid = []
         for y in range(new_height):
             new_entity_grid.append([])
             for x in range(new_width):
