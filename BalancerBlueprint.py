@@ -481,7 +481,7 @@ class BalancerBlueprint:
     def entites_as_flat_list(self) -> list[BPEntity]:
         return list(chain.from_iterable(self.entity_grid))
 
-    def get_network(self) -> tuple[BalancerNetwork, dict[BPEntity, Belt | Node]]:
+    def get_network(self, optimize: bool = False) -> tuple[BalancerNetwork, dict[BPEntity, Belt | Node]]:
 
         logger.debug(f"get_network called")
 
@@ -617,7 +617,7 @@ class BalancerBlueprint:
                         self.net_mapping[visited_entity] = belt
                         logger.debug(f"net_mapping[{visited_entity}] = {belt}")
 
-        self.network.postprocess_nodes()
+        self.network.postprocess_nodes(optimize)
         return self.network, self.net_mapping
 
     def find_connected_entity(self, from_entity: BPEntity, reverse: bool = False) -> BPEntity:
