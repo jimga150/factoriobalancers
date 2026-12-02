@@ -233,7 +233,7 @@ class BPEntity:
     def __str__(self):
         if self.empty:
             return "[empty entity]"
-        return f"{self.name} @ ({self.pos_x}, {self.pos_y})"
+        return f"#{self.entity_number}; {self.name} @ ({self.pos_x}, {self.pos_y})"
 
     def __eq__(self, other):
         return self.entity_number == other.entity_number
