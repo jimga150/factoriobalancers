@@ -210,7 +210,10 @@ class BalancerNetwork:
                 raise AssertionError(f"{node} has a duplicate in the node list.")
 
         for node in self.nodes:
-            splitter = self.get_splitter(node)
+            try:
+                splitter = self.get_splitter(node)
+            except ArgumentError:
+                continue
             if len(splitter.inputs) > 2:
                 raise AssertionError(f"Error: {node} has more than 2 inputs. This balancer is illegal.")
 
