@@ -251,7 +251,7 @@ class BalancerBlueprint:
         for inter_spacing in range(0, max_inter_spacing+1):
             downstream_x_offset = upstream.width + inter_spacing
 
-            new_entity_grid = copy.deepcopy(new_entity_grid_templ)
+            new_entity_grid: EntityGrid = copy.deepcopy(new_entity_grid_templ)
 
             for y in range(upstream.height):
                 for x in range(upstream.width):
