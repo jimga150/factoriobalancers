@@ -217,10 +217,17 @@ class BalancerBlueprint:
         desired_network = BalancerNetwork.combine_endtoend_inplace(
             u_net,
             d_net,
-            optimize=False,
+            optimize=True,
             upstream_net_map=u_map,
             downstream_net_map=d_map
         )
+
+        upstream.trim_to_network(desired_network)
+        downstream.trim_to_network(desired_network)
+
+        if common.debug:
+            BluePrintRenderer.renderToFile(upstream, f"ce2e_upstream_posttrim")
+            BluePrintRenderer.renderToFile(downstream, f"ce2e_downstream_posttrim")
 
         if common.debug:
             desired_network.render("desired_network")
@@ -1163,3 +1170,30 @@ class BalancerBlueprint:
 
         # 8. enumerate
         self.enumerate()
+
+    def trim_to_network(self, net: Optional[BalancerNetwork] = None, net_map: Optional[dict[BPEntity, Belt | Node]] = None):
+
+        self_net, self_net_map = self.get_network()
+
+        if net is None:
+            net = self_net
+
+        if net_map is None:
+            net_map = self_net_map
+
+        for entity in self.entites_as_flat_list():
+
+            if entity.empty:
+                continue
+
+            logger.debug(f"trim_to_network: checking {entity}")
+
+            if entity not in net_map.keys():
+                logger.debug(f"\tremoved.")
+                entity.empty = True
+                continue
+
+            net_obj = net_map[entity]
+            if not (net_obj in net.nodes or net_obj in net.belts):
+                logger.debug(f"\tremoved.")
+                entity.empty = True
