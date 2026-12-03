@@ -129,9 +129,15 @@ class BalancerBlueprint:
         partialbp = BalancerBlueprint.from_entity_grid(new_entity_grid)
 
         partialbp.version = 1 << major_version_offset_bits
-        partial_str = partialbp.to_bp_str((0, partialbp.width - 2))
 
         partial_bp_name = f"sbs_partial"
+        logger.debug(f"SBS: partial BP str rendering to {partial_bp_name}")
+        if common.debug:
+            BluePrintRenderer.renderToFile(partialbp, partial_bp_name)
+
+        partial_str = partialbp.to_bp_str((0, partialbp.width - 2))
+
+        partial_bp_name = f"sbs_partial_posttrim"
         logger.debug(f"SBS: partial BP str rendering to {partial_bp_name}")
         if common.debug:
             to_render = BalancerBlueprint.from_bp_str(partial_str)
@@ -166,6 +172,11 @@ class BalancerBlueprint:
         ans_bp_str = sat.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
 
         ans = BalancerBlueprint.from_bp_str(ans_bp_str)
+
+        partial_bp_name = f"sbs_soln"
+        logger.debug(f"SBS: ans BP str rendering to {partial_bp_name}")
+        if common.debug:
+            BluePrintRenderer.renderToFile(ans, partial_bp_name)
 
         return ans
 
