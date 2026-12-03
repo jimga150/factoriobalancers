@@ -13,7 +13,7 @@ import BalancerNetwork_Book
 import BluePrintRenderer
 import common
 import factorio_sat_callable as sat
-from BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel
+from BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
 from BalancerNetwork import BalancerNetwork
 from Belt import Belt
 from Node import Node
