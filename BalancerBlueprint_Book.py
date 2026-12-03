@@ -28,7 +28,6 @@ def make_NxN(num_ios: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.Ba
 def make_1x1(version: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
 
     belt_dict = {
-        "direction": Direction.RIGHT.to_int(version),
         "entity_number": 1,
         "name": f"{level.prefix()}transport-belt",
         "position": {
