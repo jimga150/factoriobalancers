@@ -95,7 +95,7 @@ class BalancerBlueprint:
         sat_bp = sat_bp_tuples[0][0]
 
         bp_str = sat.blueprint_encode(sat_bp, level=bl.name)[0]
-        logger.info(bp_str)
+
         return BalancerBlueprint.from_bp_str(bp_str)
 
     @staticmethod
