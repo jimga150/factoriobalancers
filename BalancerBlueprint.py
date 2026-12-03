@@ -221,9 +221,12 @@ class BalancerBlueprint:
         if common.debug:
             sat.network_render(desired_sat_network, output_filename="desired_sat_network")
 
-        # get downstream BP without input belts
-        d_str = downstream.to_bp_str((1, downstream.width), (0, downstream.height))
-        downstream = BalancerBlueprint.from_bp_str(d_str)
+
+        # # get downstream BP without input belts
+        # # Turns out we dont need this, the trim_to_network call hits downstream inputs first due to how
+        # # BalancerNetwork.combine_endtoend_inplace works
+        # d_str = downstream.to_bp_str((1, downstream.width), (0, downstream.height))
+        # downstream = BalancerBlueprint.from_bp_str(d_str)
 
         # get upstream BP without output belts
         u_str = upstream.to_bp_str((0, upstream.width-2), (0, upstream.height))
