@@ -140,7 +140,13 @@ class BalancerBlueprint:
         if common.debug:
             BluePrintRenderer.renderToFile(partialbp, partial_bp_name)
 
-        partial_str = partialbp.to_bp_str((0, partialbp.width - 2))
+        # partial_str = partialbp.to_bp_str((0, partialbp.width - 2))
+        for y in range(partialbp.height):
+            entity = partialbp.entity_grid[y][-1]
+            if entity.direction == Direction.RIGHT:
+                entity.empty = True
+
+        partial_str = partialbp.to_bp_str()
 
         partial_bp_name = f"sbs_partial_posttrim"
         logger.debug(f"SBS: partial BP str rendering to {partial_bp_name}")
