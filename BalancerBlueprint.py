@@ -267,6 +267,8 @@ class BalancerBlueprint:
 
             logger.debug(f"Trying inter-balancer spacing of {inter_spacing} (w={partialbp.width}, h={partialbp.height})")
 
+            partial_bp_name = f"e2e_failed_partial_{inter_spacing}"
+
             try:
                 sat_ans = sat.belt_balancer(
                     desired_sat_network,
@@ -278,15 +280,19 @@ class BalancerBlueprint:
                     underground_length=beltlevel.underground_length,
                     partial=partial_str
                 )
+                partial_bp_name = f"e2e_worked_partial_bp_{inter_spacing}"
                 logger.debug(f"E2E: Solution found: interchange width = {inter_spacing}")
                 break
             except NoSolutionsException:
                 logger.debug(f"E2E: No Solutions Found for interchange width = {inter_spacing}")
-                partial_bp_name = f"e2e_failed_partial_{inter_spacing}"
-                logger.debug(f"partial BP str rendering to {partial_bp_name}")
-                if common.debug:
-                    to_render = BalancerBlueprint.from_bp_str(partial_str)
-                    BluePrintRenderer.renderToFile(to_render, partial_bp_name)
+            finally:
+                try:
+                    logger.debug(f"partial BP str rendering to {partial_bp_name}")
+                    if common.debug:
+                        to_render = BalancerBlueprint.from_bp_str(partial_str)
+                        BluePrintRenderer.renderToFile(to_render, partial_bp_name)
+                except RuntimeError as e:
+                    logger.debug(f"Failed. Error: {e}")
 
         if len(sat_ans) == 0:
             raise RuntimeError(f"E2E: No solutions found for inter-balancer spacing <= {max_inter_spacing}")
@@ -294,6 +300,11 @@ class BalancerBlueprint:
         ans_bp_str = sat.blueprint_encode(sat_ans, level=beltlevel.name)[0]
 
         ans = BalancerBlueprint.from_bp_str(ans_bp_str)
+
+        partial_bp_name = f"e2e_soln"
+        logger.debug(f"E2E: ans BP str rendering to {partial_bp_name}")
+        if common.debug:
+            BluePrintRenderer.renderToFile(ans, partial_bp_name)
 
         return ans
 
