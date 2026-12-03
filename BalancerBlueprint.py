@@ -205,6 +205,10 @@ class BalancerBlueprint:
         u_net, u_map = upstream.get_network()
         d_net, d_map = downstream.get_network()
 
+        if common.debug:
+            u_net.render("u_net")
+            d_net.render("d_net")
+
         desired_network = BalancerNetwork.combine_endtoend_inplace(
             u_net,
             d_net,
