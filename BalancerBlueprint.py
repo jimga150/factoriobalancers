@@ -795,7 +795,7 @@ class BalancerBlueprint:
         # recalculates height and width
         # sets version of self
         # ensures splitter siblings are linked
-        # calculates orientation of baalncer
+        # calculates orientation of balancer
         # sets "bend" of belt entities to ensure correct rendering
 
         self.net_mapping = None
