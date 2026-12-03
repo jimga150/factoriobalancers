@@ -9,6 +9,7 @@ from typing import Optional
 import zlib
 
 import BalancerBlueprint_Book
+import BalancerNetwork_Book
 import BluePrintRenderer
 import common
 import factorio_sat_callable as sat
@@ -655,6 +656,14 @@ class BalancerBlueprint:
                     for visited_entity in belts_visited:
                         self.net_mapping[visited_entity] = belt
                         logger.debug(f"net_mapping[{visited_entity}] = {belt}")
+
+        if len(internal_nodes.keys()) == 0:
+            # no splitters
+            # TODO make actual mapping of nets using belts in BP
+            # for now, just assume its a 1x1
+            logger.debug(f"No internal nodes found")
+            self.network = BalancerNetwork_Book.make_NxN(1)
+            self.net_mapping = {}
 
         self.network.postprocess_nodes(optimize)
         return self.network, self.net_mapping
