@@ -22,6 +22,7 @@ def belt_balancer(
         prevent_bad_patterns: bool = False,
         break_symmetry: bool = False,
         use_ends: bool = False,
+        allow_empty_along_underground: bool = False,
         fast: bool = False,
         aligned: bool = False,
         underground_length: int = 4,
@@ -73,7 +74,9 @@ def belt_balancer(
         optimisations.prevent_belt_parallel_splitter(grid)
 
     grid.enforce_maximum_underground_length()
-    optimisations.prevent_empty_along_underground(grid)
+
+    if not allow_empty_along_underground:
+        optimisations.prevent_empty_along_underground(grid)
 
     if partial is not None:
         set_nonempty_tiles(grid, partial)

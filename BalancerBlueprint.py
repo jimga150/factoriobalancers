@@ -296,6 +296,7 @@ class BalancerBlueprint:
                     partialbp.height,
                     edge_splitters=True,
                     prevent_bad_patterns=True,
+                    allow_empty_along_underground=True,
                     ungroup_ios=True,
                     underground_length=beltlevel.underground_length,
                     partial=partial_str
@@ -317,6 +318,8 @@ class BalancerBlueprint:
 
         if len(sat_ans) == 0:
             raise RuntimeError(f"E2E: No solutions found for inter-balancer spacing <= {max_inter_spacing}")
+
+        # TODO: go through and replace any useless undergrounds (under - [empty x N] - under)
 
         ans_bp_str = sat.blueprint_encode(sat_ans, level=beltlevel.name)[0]
 
