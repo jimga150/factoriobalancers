@@ -25,6 +25,21 @@ def make_NxN(num_ios: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.Ba
 
     return ans
 
+def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
+
+    if max(num_inputs, num_outputs) < 5:
+        return BalancerBlueprint.BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(num_inputs, num_outputs), level)
+
+    if num_inputs == num_outputs:
+        return make_NxN(num_inputs, level)
+
+    upstream = make_NxN(num_inputs, level)
+    downstream = make_NxN(num_outputs, level)
+
+    ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(upstream, downstream)
+
+    return ans
+
 def make_1x1(version: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
 
     belt_dict = {
