@@ -20,6 +20,10 @@ from factorio_sat_callable.belt_balancer import NoSolutionsException
 
 logger = common.setup_logger(__name__)
 
+EntityGrid = list[list[BPEntity]]
+
+import factorio_sat.template
+
 class BalancerBlueprint:
 
     def __init__(self):
@@ -277,6 +281,7 @@ class BalancerBlueprint:
             partial_bp_name = f"e2e_failed_partial_{inter_spacing}"
 
             try:
+                factorio_sat.template.trace_clauses = True
                 sat_ans = sat.belt_balancer(
                     desired_sat_network,
                     partialbp.width,
@@ -287,6 +292,7 @@ class BalancerBlueprint:
                     underground_length=beltlevel.underground_length,
                     partial=partial_str
                 )
+                factorio_sat.template.trace_clauses = False
                 partial_bp_name = f"e2e_worked_partial_bp_{inter_spacing}"
                 logger.debug(f"E2E: Solution found: interchange width = {inter_spacing}")
                 break
