@@ -422,6 +422,13 @@ class BalancerBlueprint:
 
         entities = blueprint["entities"]
 
+        self.entity_grid: EntityGrid = []
+
+        if len(entities) == 0:
+            self.height = 0
+            self.width = 0
+            return
+
         min_x = min_y = sys.maxsize
         max_x = max_y = -sys.maxsize
 
@@ -436,7 +443,6 @@ class BalancerBlueprint:
         self.height = round(max_y - min_y + 1)
         self.width = round(max_x - min_x + 1)
 
-        self.entity_grid = []
         for _ in range(self.height):
             self.entity_grid.append([])
             for _ in range(self.width):
