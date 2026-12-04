@@ -354,7 +354,7 @@ class BalancerNetwork:
             output_belt = upstream_output_belts[belt_idx]
             input_belt = downstream_input_belts[belt_idx]
 
-            logger.info(f"Connecting {input_belt} to {output_belt}")
+            logger.debug(f"Connecting {input_belt} to {output_belt}")
 
             if (upstream_net_map is not None and downstream_net_map is not None and
                     len(upstream_net_map.keys()) > 0 and len(downstream_net_map.keys()) > 0):
