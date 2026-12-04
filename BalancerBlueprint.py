@@ -59,6 +59,9 @@ class BalancerBlueprint:
 
     @staticmethod
     def from_network(network: BalancerNetwork, bl: BeltLevel) -> BalancerBlueprint:
+
+        logger.info(f"Making blueprint straight from network: {network.get_num_inputs()}x{network.get_num_outputs()}")
+
         if network.get_num_internal_nodes() > 15:
             raise RuntimeError(f"Too many nodes in network: {len(network.nodes)}")
 
@@ -107,7 +110,7 @@ class BalancerBlueprint:
 
         network, _ = sub_bp.get_network()
 
-        logger.debug(f"Combining sidebyside: {network.get_num_inputs()}x{network.get_num_outputs()}")
+        logger.info(f"Combining side by side: {network.get_num_inputs()}x{network.get_num_outputs()}")
 
         if common.debug:
             BluePrintRenderer.renderToFile(sub_bp, "sub_bp")
@@ -216,6 +219,8 @@ class BalancerBlueprint:
         u_net, u_map = upstream.get_network()
         d_net, d_map = downstream.get_network()
 
+        logger.info(f"Combining end to end: {u_net.get_num_inputs()}x{d_net.get_num_outputs()}")
+
         if common.debug:
             u_net.render("u_net")
             d_net.render("d_net")
@@ -290,7 +295,7 @@ class BalancerBlueprint:
             partialbp.version = 1 << major_version_offset_bits
             partial_str = partialbp.to_bp_str()
 
-            logger.debug(f"Trying inter-balancer spacing of {inter_spacing} (w={partialbp.width}, h={partialbp.height})")
+            logger.info(f"Trying inter-balancer spacing of {inter_spacing} (w={partialbp.width}, h={partialbp.height})")
 
             partial_bp_name = f"e2e_failed_partial_{inter_spacing}"
 
