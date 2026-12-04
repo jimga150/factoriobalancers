@@ -339,13 +339,19 @@ class BlueprintTests(unittest.TestCase):
 
     def test_balancer_gen_scratch(self):
         n = 1
-        m = 5
+        m = 6
         bp = BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(n, m), BLExpress)
         BluePrintRenderer.renderToFile(bp, f"{n}x{m}t_bp.png")
         bpn = BalancerBlueprint_Book.make_NxN(n)
         bpm = BalancerBlueprint_Book.make_NxN(m)
         bp2 = BalancerBlueprint.combine_endtoend(bpn, bpm)
         BluePrintRenderer.renderToFile(bp2, f"{n}x{m}t2_bp.png")
+        # n = 5
+        # bpn = BalancerBlueprint_Book.make_NxN(n)
+        # BluePrintRenderer.renderToFile(bpn, f"{n}x{n}_bpn.png")
+        # bp2 = BalancerBlueprint.combine_sidebyside(bpn)
+        # BluePrintRenderer.renderToFile(bp2, f"{2*n}x{2*n}_bp2.png")
+        # logger.info(f"Done")
 
     def test_balancer_gen_nxn(self):
         for n in range(1, 10+1):

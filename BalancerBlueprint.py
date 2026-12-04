@@ -224,6 +224,8 @@ class BalancerBlueprint:
 
         logger.info(f"Combining end to end: {u_net.get_num_inputs()}x{d_net.get_num_outputs()}")
 
+        upstream_is_1x1 = u_net.get_num_inputs() == u_net.get_num_outputs() == 1
+
         if common.debug:
             u_net.render("u_net")
             d_net.render("d_net")
@@ -286,12 +288,17 @@ class BalancerBlueprint:
 
             new_entity_grid: EntityGrid = copy.deepcopy(new_entity_grid_templ)
 
-            for y in range(upstream.height):
-                for x in range(upstream.width):
-                    new_entity_grid[y + upstream_y_offset][x + upstream_x_offset] = upstream.entity_grid[y][x]
+            if upstream_is_1x1:
+                new_entity_grid[upstream_y_offset][upstream_x_offset] = BalancerBlueprint_Book.make_right_belt(downstream.beltlevel)
+            else:
+                for y in range(upstream.height):
+                    for x in range(upstream.width):
+                        new_entity_grid[y + upstream_y_offset][x + upstream_x_offset] = upstream.entity_grid[y][x]
 
             for y in range(downstream.height):
                 for x in range(downstream.width):
+                    if not new_entity_grid[y + downstream_y_offset][x + downstream_x_offset].empty:
+                        continue
                     new_entity_grid[y + downstream_y_offset][x + downstream_x_offset] = downstream.entity_grid[y][x]
 
             partialbp = BalancerBlueprint.from_entity_grid(new_entity_grid)
