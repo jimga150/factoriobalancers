@@ -40,7 +40,17 @@ def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress) ->
 
     return ans
 
-def make_1x1(version: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
+def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
+
+    belt_entity = make_right_belt(level)
+
+    logger.debug(f"created belt entity: {belt_entity}")
+
+    entity_grid = [[belt_entity, belt_entity]]
+
+    return BalancerBlueprint.BalancerBlueprint.from_entity_grid(entity_grid)
+
+def make_right_belt(level: BeltLevel = BLExpress) -> BPEntity:
 
     belt_dict = {
         "entity_number": 1,
@@ -51,13 +61,9 @@ def make_1x1(version: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.Ba
         }
     }
 
-    belt_entity = BPEntity(version=version, entity=belt_dict)
+    belt_entity = BPEntity(entity=belt_dict)
 
     # manually guarantee direction
     belt_entity.direction = Direction.RIGHT
 
-    logger.debug(f"created belt entity: {belt_entity}")
-
-    entity_grid = [[belt_entity, belt_entity]]
-
-    return BalancerBlueprint.BalancerBlueprint.from_entity_grid(entity_grid)
+    return belt_entity
