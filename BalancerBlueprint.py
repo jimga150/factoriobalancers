@@ -77,33 +77,35 @@ class BalancerBlueprint:
         if max_io_cnt == 1:
             return BalancerBlueprint_Book.make_1x1(bl)
 
-        sat_bp_tuples = []
+        min_height = max_io_cnt
+        max_height = max_io_cnt + 2
 
-        for test_height in range(max_io_cnt, max_io_cnt+3):
-            # bump height by one if width range doesnt work
-            for test_width in range(max_io_cnt+1, 3*max_io_cnt):
-                # but first try making it wide
-                try:
-                    sat_bp = sat.belt_balancer(
-                        sat_net_str,
-                        test_width,
-                        test_height,
-                        fast=True,
-                        underground_length=bl.underground_length
-                    )[0]
-                    sat_bp_tuples.append((sat_bp, test_width, test_height))
-                except NoSolutionsException:
-                    pass
+        min_width = max_io_cnt + 1
+        max_width = max_io_cnt * 3
 
-        if len(sat_bp_tuples) == 0:
-            raise NoSolutionsException("No Solutions Found")
+        dims_to_try = []
+        for h in range(min_height, max_height+1):
+            for w in range(min_width, max_width+1):
+                dims_to_try.append([h, w])
 
-        sat_bp_tuples.sort(key=lambda x: x[1]*x[2])
-        sat_bp = sat_bp_tuples[0][0]
+        dims_to_try.sort(key=lambda x: x[0]*x[1])
 
-        bp_str = sat.blueprint_encode(sat_bp, level=bl.name)[0]
+        for test_height, test_width in dims_to_try:
+            logger.info(f"Trying grid {test_width}wx{test_height}h")
+            try:
+                sat_bp = sat.belt_balancer(
+                    sat_net_str,
+                    test_width,
+                    test_height,
+                    fast=True,
+                    underground_length=bl.underground_length
+                )[0]
+                bp_str = sat.blueprint_encode(sat_bp, level=bl.name)[0]
+                return BalancerBlueprint.from_bp_str(bp_str)
+            except NoSolutionsException:
+                pass
 
-        return BalancerBlueprint.from_bp_str(bp_str)
+        raise NoSolutionsException("No Solutions Found")
 
     @staticmethod
     def combine_sidebyside(sub_bp: BalancerBlueprint) -> BalancerBlueprint:
@@ -167,6 +169,7 @@ class BalancerBlueprint:
         ichange_max_width = 10
 
         for interchange_width in range(ichange_min_width, ichange_max_width+1):
+            logger.info(f"Trying interchange spacing of {interchange_width}")
             try:
                 factorio_sat.template.trace_clauses = True
                 sat_ans = sat.belt_balancer(
