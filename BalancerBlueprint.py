@@ -164,6 +164,7 @@ class BalancerBlueprint:
 
         for interchange_width in range(ichange_min_width, ichange_max_width+1):
             try:
+                factorio_sat.template.trace_clauses = True
                 sat_ans = sat.belt_balancer(
                     desired_sat_network,
                     partialbp.width + interchange_width,
@@ -179,6 +180,8 @@ class BalancerBlueprint:
                 break
             except NoSolutionsException:
                 logger.debug(f"SBS: No Solutions Found for interchange width = {interchange_width}")
+            finally:
+                factorio_sat.template.trace_clauses = False
 
         if len(sat_ans) == 0:
             raise RuntimeError(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
@@ -312,13 +315,13 @@ class BalancerBlueprint:
                     underground_length=beltlevel.underground_length,
                     partial=partial_str
                 )
-                factorio_sat.template.trace_clauses = False
                 partial_bp_name = f"e2e_worked_partial_bp_{inter_spacing}"
                 logger.debug(f"E2E: Solution found: interchange width = {inter_spacing}")
                 break
             except NoSolutionsException:
                 logger.debug(f"E2E: No Solutions Found for interchange width = {inter_spacing}")
             finally:
+                factorio_sat.template.trace_clauses = False
                 try:
                     logger.debug(f"partial BP str rendering to {partial_bp_name}")
                     if common.debug:
