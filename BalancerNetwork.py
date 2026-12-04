@@ -140,12 +140,17 @@ class BalancerNetwork:
                         if belt.source in cycle:
                             # this belt is part of the cycle, ignore
                             continue
-                        if belt != balancer_input and (not networkx.has_path(graph_sans_cycle, balancer_input.dest, belt.source)):
+                        if (belt != balancer_input and
+                                ((balancer_input.dest in cycle) or
+                                (not networkx.has_path(graph_sans_cycle, balancer_input.dest, belt.source)))
+                        ):
                             # without the cycle, no path to this belt
                             # so this belt isn't a "pure" input, meaning the input
                             # had to pass through the cycle before it got here anyways
                             # (skip this check if the input belt we're checking is literally the balancer input--
                             # this path check would fail but this is a pure input in that case)
+                            # (also skip this check if the input splitter is literally part of the cycle--
+                            # in that case we only want to hit the input splitter with a priority)
                             continue
                         # found pure input to a cycle. set priority
                         belt.dest_priority = True
