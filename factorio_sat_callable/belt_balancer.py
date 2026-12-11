@@ -20,6 +20,12 @@ def belt_balancer(
         expand_underground: bool = False,
         prevent_mergeable_underground: bool = False,
         prevent_bad_patterns: bool = False,
+        prevent_belt_hooks: bool = False,
+        prevent_semicircles: bool = False,
+        prevent_small_loops: bool = False,
+        prevent_underground_hook: bool = False,
+        prevent_zigzags: bool = False,
+        prevent_belt_parallel_splitter: bool = False,
         break_symmetry: bool = False,
         use_ends: bool = False,
         allow_empty_along_underground: bool = False,
@@ -65,12 +71,17 @@ def belt_balancer(
         optimisations.prevent_mergeable_underground(grid)
     if break_symmetry:
         optimisations.break_vertical_symmetry(grid)
-    if prevent_bad_patterns or fast:
+    if prevent_belt_hooks or prevent_bad_patterns or fast:
         optimisations.prevent_belt_hooks(grid)
+    if prevent_semicircles or prevent_bad_patterns or fast:
         optimisations.prevent_semicircles(grid)
+    if prevent_small_loops or prevent_bad_patterns or fast:
         optimisations.prevent_small_loops(grid)
+    if prevent_underground_hook or prevent_bad_patterns or fast:
         optimisations.prevent_underground_hook(grid)
+    if prevent_zigzags or prevent_bad_patterns or fast:
         optimisations.prevent_zigzags(grid)
+    if prevent_belt_parallel_splitter or prevent_bad_patterns or fast:
         optimisations.prevent_belt_parallel_splitter(grid)
 
     grid.enforce_maximum_underground_length()
