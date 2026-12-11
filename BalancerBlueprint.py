@@ -229,7 +229,8 @@ class BalancerBlueprint:
         u_net, u_map = upstream.get_network()
         d_net, d_map = downstream.get_network()
 
-        logger.info(f"Combining end to end: {u_net.get_num_inputs()}x{d_net.get_num_outputs()}")
+        logger.info(f"Combining end to end: {u_net.get_num_inputs()}x{u_net.get_num_outputs()}->"
+                    f"{d_net.get_num_inputs()}x{d_net.get_num_outputs()}")
 
         upstream_is_1x1 = u_net.get_num_inputs() == u_net.get_num_outputs() == 1
 
