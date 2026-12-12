@@ -1,4 +1,4 @@
-from factorio_sat.blueprint import *
+from factorio_sat.factorio_sat.blueprint import *
 
 def blueprint_encode(args: str | list[str], label: str = '', level: str = 'normal') -> list[str]:
     ans = []

@@ -23,7 +23,7 @@ logger = common.setup_logger(__name__)
 
 EntityGrid = list[list[BPEntity]]
 
-import factorio_sat.template
+import factorio_sat.factorio_sat.template
 
 class BalancerBlueprint:
 
@@ -171,7 +171,7 @@ class BalancerBlueprint:
         for interchange_width in range(ichange_min_width, ichange_max_width+1):
             logger.info(f"Trying interchange spacing of {interchange_width}")
             try:
-                factorio_sat.template.trace_clauses = True
+                factorio_sat.factorio_sat.template.trace_clauses = True
                 sat_ans = sat.belt_balancer(
                     desired_sat_network,
                     partialbp.width + interchange_width,
@@ -188,7 +188,7 @@ class BalancerBlueprint:
             except NoSolutionsException:
                 logger.debug(f"SBS: No Solutions Found for interchange width = {interchange_width}")
             finally:
-                factorio_sat.template.trace_clauses = False
+                factorio_sat.factorio_sat.template.trace_clauses = False
 
         if len(sat_ans) == 0:
             raise RuntimeError(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
@@ -322,7 +322,7 @@ class BalancerBlueprint:
             partial_bp_name = f"e2e_failed_partial_{inter_spacing}"
 
             try:
-                factorio_sat.template.trace_clauses = True
+                factorio_sat.factorio_sat.template.trace_clauses = True
                 sat_ans = sat.belt_balancer(
                     desired_sat_network,
                     partialbp.width,
@@ -342,7 +342,7 @@ class BalancerBlueprint:
             except NoSolutionsException:
                 logger.debug(f"E2E: No Solutions Found for interchange width = {inter_spacing}")
             finally:
-                factorio_sat.template.trace_clauses = False
+                factorio_sat.factorio_sat.template.trace_clauses = False
                 try:
                     logger.debug(f"partial BP str rendering to {partial_bp_name}")
                     if common.debug:

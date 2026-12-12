@@ -1,6 +1,6 @@
 from typing import Optional
 
-from factorio_sat.interchange import *
+from factorio_sat.factorio_sat.interchange import *
 
 # interchange with adaptable width (width as in if the interchange goes left to right)
 # finds the smallest interchange of a given number of IOs
