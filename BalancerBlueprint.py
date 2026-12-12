@@ -327,7 +327,6 @@ class BalancerBlueprint:
                     prevent_belt_hooks=True,
                     prevent_semicircles=True,
                     prevent_small_loops=True,
-                    prevent_underground_hook=True,
                     allow_empty_along_underground=True,
                     ungroup_ios=True,
                     underground_length=beltlevel.underground_length,
