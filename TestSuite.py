@@ -1,4 +1,5 @@
 import copy
+import time
 import unittest
 from multiprocessing.dummy import Pool
 
@@ -354,12 +355,23 @@ class BlueprintTests(unittest.TestCase):
                 BluePrintRenderer.renderToFile(bp, f"{n}_bp.png")
 
     def test_balancer_gen_nxm(self):
+        common.clear_output_folder()
+        balancer_times = {}
         for n in range(1, 10+1):
             for m in range(1, 10+1):
+                start = time.time()
                 # with self.subTest(n=n, m=m):
                 logger.info(f"Generating {n}x{m}...")
                 bp = BalancerBlueprint_Book.make_NxM(n, m)
                 BluePrintRenderer.renderToFile(bp, f"{n}x{m}_bp.png")
+                end = time.time()
+                elapsed = end - start
+                balancer_times[f"{n}x{m}"] = elapsed
+                logger.info(f"Generated {n}x{m} in {elapsed} seconds.")
+
+        logger.info(f"Done. Generation times:")
+        for k, v in balancer_times.items():
+            logger.info(f"{k}: {v} s")
 
 
 if __name__ == '__main__':
