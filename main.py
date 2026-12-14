@@ -26,6 +26,7 @@ logger = common.setup_logger(__name__)
 #   TODO: handle lane interactions
 # TODO: make actual UI
 #   TODO: make buttons to start proofs
+# TODO: make it more obvious why a blank image is blank (FactorioNotFoundException)
 
 
 if __name__ == '__main__':
