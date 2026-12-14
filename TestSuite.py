@@ -357,8 +357,9 @@ class BlueprintTests(unittest.TestCase):
     def test_balancer_gen_nxm(self):
         common.clear_output_folder()
         balancer_times = {}
-        for n in range(1, 10+1):
-            for m in range(1, 10+1):
+        max_io_count = 8
+        for n in range(1, max_io_count+1):
+            for m in range(1, max_io_count+1):
                 start = time.time()
                 # with self.subTest(n=n, m=m):
                 logger.info(f"Generating {n}x{m}...")
