@@ -574,6 +574,13 @@ class BalancerBlueprint:
 
         logger.debug(f"get_network called")
 
+        for entity in self.entites_as_flat_list():
+            if not entity.is_splitter():
+                continue
+            cap = entity.splitter_sibling
+            if cap.empty:
+                raise RuntimeError(f"Splitter cap of splitter {entity} is empty")
+
         if self.network is not None:
             logger.debug(f"returning existing network and mapping")
             return self.network, self.net_mapping
