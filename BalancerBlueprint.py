@@ -2,6 +2,7 @@
 import base64
 import copy
 import json
+import math
 import sys
 from itertools import chain
 from typing import Optional
@@ -30,15 +31,18 @@ class BalancerBlueprint:
 
     def __init__(self):
 
-        self.width = 0
-        self.height = 0
-        self.orientation = None
-        self.beltlevel = None
-
+        # for importing/exporting only
+        self.min_x = 0.5
+        self.min_y = 0.5
         self.version = BPEntity.default_version
         self.description = None
         self.label = None
         self.icons = None
+
+        self.width = 0
+        self.height = 0
+        self.orientation = None
+        self.beltlevel = None
 
         self.network: Optional[BalancerNetwork] = None
         self.net_mapping: Optional[dict[BPEntity, Belt | Node]] = None
@@ -529,6 +533,9 @@ class BalancerBlueprint:
         self.height = round(max_y - min_y + 1)
         self.width = round(max_x - min_x + 1)
 
+        self.min_x = min_x
+        self.min_y = min_y
+
         for _ in range(self.height):
             self.entity_grid.append([])
             for _ in range(self.width):
@@ -590,7 +597,9 @@ class BalancerBlueprint:
             for x in range(self.width):
                 bp_entity = self.entity_grid[y][x]
                 if bp_entity.is_real():
-                    bp_dict["entities"].append(bp_entity.to_entity_dict(self.version))
+                    bp_dict["entities"].append(bp_entity.to_entity_dict(
+                        self.version, math.floor(self.min_y), math.floor(self.min_x)
+                    ))
 
         return {"blueprint": bp_dict}
 

@@ -249,21 +249,19 @@ class BPEntity:
     def pos(self) -> tuple[int, int]:
         return self.pos_y, self.pos_x
 
-    def to_entity_dict(self, version: int) -> dict:
+    def to_entity_dict(self, version: int, y_offset: int = 0, x_offset: int = 0) -> dict:
 
         if not self.is_real():
             raise ValueError("This BPEntity is not real")
 
-        ans = {"name": self.name}
-
-        ans["direction"] = self.direction.to_int(version)
+        ans = {"name": self.name, "direction": self.direction.to_int(version)}
 
         if self.type != IOType.NONE:
             ans["type"] = str(self.type)
 
         # most entities define "center" as the center of the single tile
-        x_center = self.pos_x + 0.5
-        y_center = self.pos_y + 0.5
+        x_center = self.pos_x + x_offset + 0.5
+        y_center = self.pos_y + y_offset + 0.5
 
         # splitters place the center on the line between the halves
         if self.is_splitter():
@@ -271,6 +269,12 @@ class BPEntity:
                 x_center -= 0.5
             else:
                 y_center -= 0.5
+
+        if x_center.is_integer():
+            x_center = int(x_center)
+
+        if y_center.is_integer():
+            y_center = int(y_center)
 
         ans["position"] = {"x": x_center, "y": y_center}
 
