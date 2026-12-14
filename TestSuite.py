@@ -2,6 +2,7 @@ import copy
 import time
 import unittest
 from multiprocessing.dummy import Pool
+from pathlib import Path
 
 import z3
 
@@ -377,6 +378,19 @@ class BlueprintTests(unittest.TestCase):
         for k, v in balancer_times.items():
             logger.info(f"{k}: {v} s")
 
+class BlueprintRendererTests(unittest.TestCase):
+    def test_render(self):
+        bp_strs_path = Path("output_saved_renderbad")
+        for file_path in bp_strs_path.glob("*.txt"):
+            filename = file_path.name
+            logger.info(f"Rendering {filename}...")
+
+            bp_str = None
+            with open(file_path, "r", encoding="utf-8") as file:
+                bp_str = file.read()
+
+            bp = BalancerBlueprint.from_bp_str(bp_str)
+            BluePrintRenderer.renderToFile(bp, f"{filename}.png")
 
 if __name__ == '__main__':
     unittest.main()
