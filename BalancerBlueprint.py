@@ -781,7 +781,7 @@ class BalancerBlueprint:
                 ]
 
             entities_pointing_here = []
-            debug_str = f"\t({x}, {y}) -> "
+            debug_str = f"\t({x}, {y}) <- "
             for dir_to_try in dirs_to_try:
                 try:
                     x1, y1 = self.get_coord_in_direction(x, y, dir_to_try)
@@ -791,6 +791,9 @@ class BalancerBlueprint:
 
                 candidate_entity = self.entity_grid[y1][x1]
 
+                if candidate_entity.empty:
+                    continue
+
                 if (candidate_entity.direction == Direction.reverse(dir_to_try) and
                         not (candidate_entity.is_underground() and candidate_entity.type == IOType.INPUT)):
                     # this entity is pointing to from_entity (excluding undergrounds closing to this direction)
@@ -799,7 +802,7 @@ class BalancerBlueprint:
 
             if len(entities_pointing_here) == 0:
                 # nothing pointing here, return empty entity
-                logger.debug(debug_str + "(None)")
+                logger.debug("(None)")
                 return BPEntity()
 
             if len(entities_pointing_here) == 1:
