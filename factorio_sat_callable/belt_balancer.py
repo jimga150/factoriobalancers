@@ -13,6 +13,8 @@ def belt_balancer(
         turn_90: bool = False,
         turn_180: bool = False,
         ungroup_ios: bool = False,
+        ungroup_inputs: bool = False,
+        ungroup_outputs: bool = False,
         custom: bool = False,
         edge_splitters: bool = False,
         edge_belts: bool = False,
@@ -35,6 +37,7 @@ def belt_balancer(
         all: bool = False,
         solver: str = 'Glucose3',
         partial: Optional[str] = None,
+        partial_offset: tuple[int, int] = (0, 0),
 ) -> list[str]:
 
     if underground_length == -1:
@@ -51,6 +54,16 @@ def belt_balancer(
 
     if ungroup_ios and turn_180:
         raise RuntimeError('--turn-180 and --ungroup-ios are mutually exclusive')
+
+    if ungroup_inputs and turn_180:
+        raise RuntimeError('--turn-180 and --ungroup-inputs are mutually exclusive')
+
+    if ungroup_outputs and turn_180:
+        raise RuntimeError('--turn-180 and --ungroup-outputs are mutually exclusive')
+
+    if ungroup_ios:
+        ungroup_inputs = True
+        ungroup_outputs = True
 
     network = sat_common.parse_network_str(network)
     network = deduplicate_network(network)
@@ -90,16 +103,16 @@ def belt_balancer(
         optimisations.prevent_empty_along_underground(grid)
 
     if partial is not None:
-        set_nonempty_tiles(grid, partial)
+        set_nonempty_tiles(grid, partial, partial_offset)
 
     if turn_90:
-        setup_balancer_ends_90(grid, network, not ungroup_ios, use_ends)
+        setup_balancer_ends_90(grid, network, not ungroup_inputs, not ungroup_outputs, use_ends)
     elif turn_180:
         setup_balancer_ends_180(grid, network)
     elif custom:
         pass
     else:
-        setup_balancer_ends(grid, network, aligned, not ungroup_ios, use_ends)
+        setup_balancer_ends(grid, network, aligned, not ungroup_inputs, not ungroup_outputs, use_ends)
 
     ans = []
 
