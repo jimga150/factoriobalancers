@@ -112,7 +112,7 @@ def z3realMax(a: z3.ArithRef, b: z3.ArithRef) -> z3.ArithRef:
 def z3RealBound(arg: z3.ArithRef, min: z3.ArithRef, max: z3.ArithRef) -> z3.ArithRef:
     return z3realMax(min, z3realMin(arg, max))
 
-def nested_objs_eq(a, b, debug: bool = False) -> bool:
+def nested_objs_eq(a, b) -> bool:
 
     logger.debug(f"nested_objs_eq called")
     logger.debug(f"a ({type(a)}) = {a}")
@@ -123,14 +123,19 @@ def nested_objs_eq(a, b, debug: bool = False) -> bool:
         return False
 
     if type(a) == dict:
-        return dicts_eq(a, b, debug)
+        return dicts_eq(a, b)
 
     if type(a) == list:
-        return lists_eq(a, b, debug)
+        return lists_eq(a, b)
 
-    return a == b
+    if a == b:
+        return True
 
-def dicts_eq(a: dict, b: dict, debug: bool = False) -> bool:
+    logger.debug(f"{a} != {b}")
+
+    return False
+
+def dicts_eq(a: dict, b: dict) -> bool:
 
     logger.debug(f"dicts_eq called")
     logger.debug(f"a = {a}")
@@ -148,12 +153,12 @@ def dicts_eq(a: dict, b: dict, debug: bool = False) -> bool:
         if k not in b:
             logger.debug(f"{k=} not in b")
             return False
-        if not nested_objs_eq(v, b[k], debug):
+        if not nested_objs_eq(v, b[k]):
             return False
 
     return True
 
-def lists_eq(a: list, b: list, debug: bool = False) -> bool:
+def lists_eq(a: list, b: list) -> bool:
     logger.debug(f"lists_eq called")
     logger.debug(f"a = {a}")
     logger.debug(f"b = {b}")
@@ -169,7 +174,7 @@ def lists_eq(a: list, b: list, debug: bool = False) -> bool:
         if type(ia) != type(ib):
             logger.debug(f"{type(ia)=} != {type(ib)=}")
             return False
-        if not nested_objs_eq(ia, ib, debug):
+        if not nested_objs_eq(ia, ib):
             return False
 
     return True
