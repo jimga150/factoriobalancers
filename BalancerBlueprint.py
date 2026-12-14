@@ -973,7 +973,7 @@ class BalancerBlueprint:
                         if candidate_entity.opening_dir() != b_dir:
                             # closed end, ignore
                             raise ValueError
-                    connected_from_behind = candidate_entity.direction == b_dir
+                    connected_from_behind = (not candidate_entity.empty) and candidate_entity.direction == b_dir
                 except ValueError:
                     pass
                 except AttributeError:
@@ -994,7 +994,7 @@ class BalancerBlueprint:
                         if candidate_entity.opening_dir() != dir_cw:
                             # closed end, ignore
                             raise ValueError
-                    connected_from_left = candidate_entity.direction == dir_cw
+                    connected_from_left = (not candidate_entity.empty) and candidate_entity.direction == dir_cw
                 except ValueError:
                     pass
                 except AttributeError:
@@ -1008,7 +1008,7 @@ class BalancerBlueprint:
                         if candidate_entity.opening_dir() != dir_ccw:
                             # closed end, ignore
                             raise ValueError
-                    connected_from_right = candidate_entity.direction == dir_ccw
+                    connected_from_right = (not candidate_entity.empty) and candidate_entity.direction == dir_ccw
                 except ValueError:
                     pass
                 except AttributeError:
