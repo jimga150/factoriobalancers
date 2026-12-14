@@ -16,6 +16,8 @@ logger = common.setup_logger(__name__)
 draw_entity_ids = False
 
 ss_populated = False
+no_factorio_warning_given = False
+
 asset_dir = "assets"
 
 ss_imgs = {}
@@ -23,6 +25,9 @@ sprites = {}
 
 from QtAppInst import app
 assert app, f"Need QApplication instance for {__name__}"
+
+class FactorioNotFoundException(Exception):
+    pass
 
 def fetch_assets():
     logger.debug("Fetching assets from Factorio")
@@ -38,12 +43,12 @@ def fetch_assets():
     elif sys.platform.startswith('darwin'):
         steam_directory = os.path.expanduser('~/Library/Application Support/Steam')
     else:
-        raise RuntimeError('Unknown platform: {}'.format(sys.platform))
+        raise FactorioNotFoundException('Unknown platform: {}'.format(sys.platform))
 
     steam_directory = Path(steam_directory)
 
     if not Path.exists(steam_directory):
-        raise RuntimeError('No steam installation found at: {}'.format(steam_directory))
+        raise FactorioNotFoundException('No steam installation found at: {}'.format(steam_directory))
 
     game_directories = []
 
@@ -71,7 +76,7 @@ def fetch_assets():
             break
 
     if game_directory is None:
-        raise RuntimeError("No Factorio installation found")
+        raise FactorioNotFoundException("No Factorio installation found")
 
     mac_path = game_directory / "factorio.app" / "Contents"
     if Path.exists(mac_path):
@@ -370,7 +375,14 @@ def drawEntity(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter, entity: BPE
 def paintBPTo(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter):
 
     if not ss_populated:
-        populate_spritesheets()
+        try:
+            populate_spritesheets()
+        except FactorioNotFoundException:
+            global no_factorio_warning_given
+            if not no_factorio_warning_given:
+                logger.warning("Factorio installation not found, skipping render for all calls (this will result in a blank image)")
+                no_factorio_warning_given = True
+            return
 
     p.save()
 
