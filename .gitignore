@@ -1,6 +1,5 @@
 **/*.png
-/main_out.txt
+**/*.txt
 __pycache__
-/sat_network.txt
 test/*
 **/.DS_Store
