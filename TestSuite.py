@@ -13,7 +13,6 @@ import BluePrintRenderer
 import Blueprint_Book
 import UniqueIDObj
 import common
-import factorio_sat_callable as sat
 from BPEntity import BLExpress
 from BalancerBlueprint import BalancerBlueprint
 from BalancerNetwork import BalancerNetwork
@@ -393,17 +392,10 @@ class BlueprintTests(unittest.TestCase):
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):
-        bp_strs_path = Path("output_saved_renderbad")
-        for file_path in bp_strs_path.glob("*.txt"):
-            filename = file_path.name
-            logger.info(f"Rendering {filename}...")
-
-            bp_str = None
-            with open(file_path, "r", encoding="utf-8") as file:
-                bp_str = file.read()
-
+        for bp_name, bp_str in Blueprint_Book.blueprint_strs.items():
+            logger.info(f"Rendering {bp_name}...")
             bp = BalancerBlueprint.from_bp_str(bp_str)
-            BluePrintRenderer.renderToFile(bp, f"{filename}.png")
+            BluePrintRenderer.renderToFile(bp, f"{bp_name}.png")
 
 if __name__ == '__main__':
     unittest.main()
