@@ -1230,9 +1230,18 @@ class BalancerBlueprint:
 
             logger.debug(f"trim_to_network: checking {entity}")
 
+            if entity.is_splitter_cap():
+                # need not deal with these
+                continue
+
             if entity not in net_map.keys():
                 logger.debug(f"\tremoved.")
                 entity.empty = True
+
+                if entity.is_splitter():
+                    # cover splitter caps when removing splitter heads
+                    entity.splitter_sibling.empty = True
+
                 continue
 
             net_obj = net_map[entity]
