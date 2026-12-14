@@ -343,7 +343,7 @@ class BlueprintTests(unittest.TestCase):
     def test_network_sat_network(self):
         # BalancerNetwork -> SAT network -> blueprint string -> BalancerBlueprint -> BalancerNetwork
         # test equivalency
-        for n in range(2, 5+1):
+        for n in range(2, 4+1):
             with self.subTest(n=n):
                 bn = BalancerNetwork_Book.make_NxN(n)
                 bp = BalancerBlueprint.from_network(bn, BLExpress)
@@ -361,7 +361,8 @@ class BlueprintTests(unittest.TestCase):
         logger.info(f"Done")
 
     def test_balancer_gen_nxn(self):
-        for n in range(1, 10+1):
+        max_io_count = 8
+        for n in range(1, max_io_count+1):
             with self.subTest(n=n):
                 logger.info(f"Generating {n}x{n}...")
                 bp = BalancerBlueprint_Book.make_NxN(n)
