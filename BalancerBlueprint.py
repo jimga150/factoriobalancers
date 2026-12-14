@@ -473,7 +473,7 @@ class BalancerBlueprint:
         data = json.loads(raw_bytes)["blueprint"]
 
         # sort entities by number so that list comparison works
-        data["entities"].sort(key=lambda x: int(x["entity_number"]))
+        data["entities"].sort(key=lambda x: (float(x["position"]["y"]), float(x["position"]["x"])))
 
         logger.debug(type(data))
         logger.debug(json.dumps(data, sort_keys=True, indent=4, ))

@@ -315,12 +315,30 @@ class BlueprintTests(unittest.TestCase):
         bp = BalancerBlueprint.from_bp_str(bp_str)
         export_str = bp.to_bp_str()
 
+        logger.debug(export_str)
+
         bp_dict_1 = BalancerBlueprint.decode_blueprint_str(bp_str)
         bp_dict_2 = BalancerBlueprint.decode_blueprint_str(export_str)
 
-        logger.info(export_str)
+        # check that each entity list has sequential entity numbers
+        bp1_entity_numbers = [int(x["entity_number"]) for x in bp_dict_1["entities"]]
+        bp1_entity_numbers.sort()
+        for i, e_num in enumerate(bp1_entity_numbers):
+            self.assertEqual(e_num, i+1)
 
-        self.assertEqual(True, common.dicts_eq(bp_dict_1, bp_dict_2, debug=common.debug))
+        bp2_entity_numbers = [int(x["entity_number"]) for x in bp_dict_2["entities"]]
+        bp2_entity_numbers.sort()
+        for i, e_num in enumerate(bp2_entity_numbers):
+            self.assertEqual(e_num, i+1)
+
+        # nuke entity numbers to remove them from the comparison
+        for entity_dict in bp_dict_1["entities"]:
+            entity_dict["entity_number"] = None
+
+        for entity_dict in bp_dict_2["entities"]:
+            entity_dict["entity_number"] = None
+
+        self.assertEqual(True, common.dicts_eq(bp_dict_1, bp_dict_2))
 
     def test_network_sat_network(self):
         # BalancerNetwork -> SAT network -> blueprint string -> BalancerBlueprint -> BalancerNetwork
