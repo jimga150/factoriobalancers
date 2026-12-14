@@ -10,6 +10,7 @@ import zlib
 
 import BalancerBlueprint_Book
 import BalancerNetwork_Book
+import BalancerProofs
 import BluePrintRenderer
 import common
 import factorio_sat_callable as sat
@@ -58,7 +59,7 @@ class BalancerBlueprint:
         return ans
 
     @staticmethod
-    def from_network(network: BalancerNetwork, bl: BeltLevel) -> BalancerBlueprint:
+    def from_network(network: BalancerNetwork, bl: BeltLevel, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint:
 
         logger.info(f"Making blueprint straight from network: {network.get_num_inputs()}x{network.get_num_outputs()}")
 
@@ -98,6 +99,8 @@ class BalancerBlueprint:
                     test_width,
                     test_height,
                     fast=True,
+                    ungroup_inputs=(not group_inputs),
+                    ungroup_outputs=(not group_outputs),
                     underground_length=bl.underground_length
                 )[0]
                 bp_str = sat.blueprint_encode(sat_bp, level=bl.name)[0]
@@ -108,7 +111,7 @@ class BalancerBlueprint:
         raise NoSolutionsException("No Solutions Found")
 
     @staticmethod
-    def combine_sidebyside(sub_bp: BalancerBlueprint) -> BalancerBlueprint:
+    def combine_sidebyside(sub_bp: BalancerBlueprint, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint:
         # stamp down two right next to each other
         # use as partial solution for Factorio-SAT, solving for the complete network
 
@@ -179,7 +182,8 @@ class BalancerBlueprint:
                     partialbp.height,
                     edge_splitters=True,
                     prevent_bad_patterns=True,
-                    ungroup_ios=True,
+                    ungroup_inputs=True,  # let them do whatever regardless for now--this run is just for the interchange.
+                    ungroup_outputs=(not group_outputs),
                     underground_length=sub_bp.beltlevel.underground_length,
                     partial=partial_str
                 )
@@ -194,8 +198,48 @@ class BalancerBlueprint:
             raise RuntimeError(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
 
         ans_bp_str = sat.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
-
         ans = BalancerBlueprint.from_bp_str(ans_bp_str)
+
+        if group_inputs:
+
+            partial_bp_name = f"sbs_ichange_soln"
+            logger.debug(f"SBS: ans BP str rendering to {partial_bp_name}")
+            if common.debug:
+                BluePrintRenderer.renderToFile(ans, partial_bp_name)
+
+            partialbp = ans
+            partial_str = ans_bp_str
+
+            logger.info(f"group_inputs = True. Ensuring grouped inputs.")
+            # make new entity grid template, then use an interchange iteration like above
+            # to check at what gap a grouped input can work with the existing partial
+            for input_gap in range(0, ichange_max_width + 1):
+                logger.info(f"Trying input gap of {input_gap}")
+                try:
+                    factorio_sat.factorio_sat.template.trace_clauses = True
+                    sat_ans = sat.belt_balancer(
+                        desired_sat_network,
+                        partialbp.width + input_gap,
+                        partialbp.height,
+                        prevent_bad_patterns=True,
+                        ungroup_inputs=False,
+                        ungroup_outputs=(not group_outputs),
+                        underground_length=sub_bp.beltlevel.underground_length,
+                        partial=partial_str,
+                        partial_offset=(0, input_gap)
+                    )
+                    logger.debug(f"SBS: Solution Found for input gap = {input_gap}")
+                    break
+                except NoSolutionsException:
+                    logger.debug(f"SBS: No Solutions Found for input gap = {input_gap}")
+                finally:
+                    factorio_sat.factorio_sat.template.trace_clauses = False
+
+            if len(sat_ans) == 0:
+                raise RuntimeError(f"SBS: No Solutions Found for input gap <= {ichange_max_width}")
+
+            ans_bp_str = sat.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
+            ans = BalancerBlueprint.from_bp_str(ans_bp_str)
 
         partial_bp_name = f"sbs_soln"
         logger.debug(f"SBS: ans BP str rendering to {partial_bp_name}")
@@ -206,8 +250,8 @@ class BalancerBlueprint:
 
     @staticmethod
     def combine_endtoend(upstream: BalancerBlueprint, downstream: Optional[BalancerBlueprint] = None) -> BalancerBlueprint:
-        # stamp down one
-        # stamp down the other downstream, separating until Factorio-SAT can connect them end to end
+        # connect upstream balancer outputs to downstream balancer inputs
+        # assumes upstream balancer outputs, as well as the downstream balancer inputs, are all grouped together
 
         # turn to face L->R
         upstream.rotate_to(Direction.RIGHT)
@@ -222,146 +266,152 @@ class BalancerBlueprint:
             BluePrintRenderer.renderToFile(upstream, f"ce2e_upstream")
             BluePrintRenderer.renderToFile(downstream, f"ce2e_downstream")
 
-        beltlevel = upstream.beltlevel
-        if downstream.beltlevel > beltlevel:
-            beltlevel = downstream.beltlevel
-
         u_net, u_map = upstream.get_network()
         d_net, d_map = downstream.get_network()
 
         logger.info(f"Combining end to end: {u_net.get_num_inputs()}x{u_net.get_num_outputs()}->"
                     f"{d_net.get_num_inputs()}x{d_net.get_num_outputs()}")
 
-        upstream_is_1x1 = u_net.get_num_inputs() == u_net.get_num_outputs() == 1
-        downstream_is_1x1 = d_net.get_num_inputs() == d_net.get_num_outputs() == 1
-
         if common.debug:
             u_net.render("u_net")
             d_net.render("d_net")
 
-        desired_network = BalancerNetwork.combine_endtoend_inplace(
-            u_net,
-            d_net,
-            optimize=True,
-            upstream_net_map=u_map,
-            downstream_net_map=d_map
-        )
+        def get_io_range(bp: BalancerBlueprint, x_coord: int) -> tuple[int, int]:
+            min_y = 0
+            for y in range(bp.height):
+                entity = bp.entity_grid[y][x_coord]
+                if entity.empty:
+                    continue
+                if not (entity.is_input(bp.width, bp.height) or entity.is_output(bp.width, bp.height)) :
+                    continue
+                min_y = y
+                break
 
-        upstream.trim_to_network(desired_network)
-        downstream.trim_to_network(desired_network)
+            max_y = bp.height - 1
+            for y in range(bp.height - 1, -1, -1):
+                entity = bp.entity_grid[y][x_coord]
+                if entity.empty:
+                    continue
+                if not (entity.is_input(bp.width, bp.height) or entity.is_output(bp.width, bp.height)):
+                    continue
+                max_y = y
+                break
 
-        if common.debug:
-            BluePrintRenderer.renderToFile(upstream, f"ce2e_upstream_posttrim")
-            BluePrintRenderer.renderToFile(downstream, f"ce2e_downstream_posttrim")
+            return min_y, max_y
 
-        if common.debug:
-            desired_network.render("desired_network")
+        # check if upstream has outputs grouped
+        u_out_min_y, u_out_max_y = get_io_range(upstream, -1)
+        output_span = u_out_max_y - u_out_min_y + 1
+        if output_span != u_net.get_num_outputs():
+            raise RuntimeError(f"SBS: Outputs of upstream blueprint span {output_span} tiles, "
+                               f"expected {u_net.get_num_outputs()} (use group_outputs)")
 
-        desired_sat_network = desired_network.export_to_sat_network()
+        # check if downstream has inputs grouped
+        d_in_min_y, d_in_max_y = get_io_range(downstream, 0)
+        input_span = d_in_max_y - d_in_min_y + 1
+        if input_span != d_net.get_num_inputs():
+            raise RuntimeError(f"E2E: Inputs of downstream blueprint span {input_span} tiles, "
+                               f"expected {d_net.get_num_inputs()} (use group_inputs)")
 
-        if common.debug:
-            sat.network_render(desired_sat_network, output_filename="desired_sat_network")
+        upstream_is_1x1 = u_net.get_num_inputs() == u_net.get_num_outputs() == 1
+        downstream_is_1x1 = d_net.get_num_inputs() == d_net.get_num_outputs() == 1
 
+        # find Y offset between upstream and downstream IO tops
 
-        # # get downstream BP without input belts
-        # # Turns out we dont need this, the trim_to_network call hits downstream inputs first due to how
-        # # BalancerNetwork.combine_endtoend_inplace works
-        # d_str = downstream.to_bp_str((1, downstream.width), (0, downstream.height))
-        # downstream = BalancerBlueprint.from_bp_str(d_str)
+        # Y offset of downstream balancer so the top of its interface lines up with the top of the upstream interface
+        # if this is negative, the upstream balancer instead must be offset by this magnitude
+        downstream_y_offset = u_out_min_y - d_in_min_y
 
-        # get upstream BP without output belts
-        u_str = upstream.to_bp_str((0, upstream.width-2), (0, upstream.height))
-        upstream = BalancerBlueprint.from_bp_str(u_str)
+        # upstream y offset, positive if downstream y offset is negative, else 0
+        upstream_y_offset = max(-downstream_y_offset, 0)
 
-        new_height = max(upstream.height, downstream.height)
+        # make this 0 if it was negative
+        downstream_y_offset = max(downstream_y_offset, 0)
 
-        max_inter_spacing = 7
-
-        new_width = upstream.width + downstream.width + max_inter_spacing
-
-        new_entity_grid_templ: EntityGrid = []
-        for y in range(new_height):
-            new_entity_grid_templ.append([])
-            for x in range(new_width):
-                new_entity_grid_templ[-1].append(BPEntity())
-
-        upstream_y_offset = (new_height - upstream.height) // 2
+        # find X offset for downstream to connect to upstream
+        downstream_x_offset = upstream.width
         upstream_x_offset = 0
 
-        downstream_y_offset = (new_height - downstream.height) // 2
+        # remove belts from the wider balancer interface, from the bottom, until it matches the interface width of the other
 
-        sat_ans = []
+        if d_net.get_num_inputs() > u_net.get_num_outputs():
+            wider_balancer = downstream
+            w_net = d_net
+            w_net_map = d_map
+            w_iface_max_y = d_in_max_y
+            w_iface_min_y = d_in_min_y
+            w_iface_x = 0
+            narrow_span = output_span
+        elif d_net.get_num_inputs() < u_net.get_num_outputs():
+            wider_balancer = upstream
+            w_net = u_net
+            w_net_map = u_map
+            w_iface_max_y = u_out_max_y
+            w_iface_min_y = u_out_min_y
+            w_iface_x = -1
+            narrow_span = input_span
+        else:
+            wider_balancer = None
+            w_net = None
+            w_net_map = None
+            w_iface_max_y = None
+            w_iface_min_y = None
+            w_iface_x = None
+            narrow_span = None
 
-        for inter_spacing in range(0, max_inter_spacing+1):
-            downstream_x_offset = upstream.width + inter_spacing
+        if wider_balancer is not None:
+            # mark unnecessary IO nodes as dangling
+            for y in range(w_iface_min_y + narrow_span, w_iface_max_y + 1):
+                io_node: Node = w_net_map[wider_balancer.entity_grid[y][w_iface_x]]
+                io_node.is_output = False
+                io_node.is_input = False
 
-            new_entity_grid: EntityGrid = copy.deepcopy(new_entity_grid_templ)
+            # trim the balancer network to remove them as well as any nodes/belts that would be dangling as a result
+            w_net.trim_nodes()
 
-            if upstream_is_1x1:
-                new_entity_grid[upstream_y_offset][upstream_x_offset] = BalancerBlueprint_Book.make_right_belt(downstream.beltlevel)
-            else:
-                for y in range(upstream.height):
-                    for x in range(upstream.width):
-                        new_entity_grid[y + upstream_y_offset][x + upstream_x_offset] = upstream.entity_grid[y][x]
+            # trim the blueprint to the trimmed net
+            wider_balancer.trim_to_network(w_net)
 
-            if downstream_is_1x1:
-                new_entity_grid[downstream_y_offset][downstream_x_offset] = BalancerBlueprint_Book.make_right_belt(downstream.beltlevel)
-            else:
-                for y in range(downstream.height):
-                    for x in range(downstream.width):
-                        if not new_entity_grid[y + downstream_y_offset][x + downstream_x_offset].empty:
-                            continue
-                        new_entity_grid[y + downstream_y_offset][x + downstream_x_offset] = downstream.entity_grid[y][x]
+        # place in new entity grid
+        new_height = max(upstream.height, downstream.height) + max(upstream_y_offset, downstream_y_offset)
+        new_width = upstream.width + downstream.width
 
-            partialbp = BalancerBlueprint.from_entity_grid(new_entity_grid)
-            partialbp.version = 1 << major_version_offset_bits
-            partial_str = partialbp.to_bp_str()
+        new_entity_grid: EntityGrid = []
+        for y in range(new_height):
+            new_entity_grid.append([])
+            for x in range(new_width):
+                new_entity_grid[-1].append(BPEntity())
 
-            logger.info(f"Trying inter-balancer spacing of {inter_spacing} (w={partialbp.width}, h={partialbp.height})")
+        for y in range(upstream.height):
+            for x in range(upstream.width):
+                new_entity_grid[y + upstream_y_offset][x + upstream_x_offset] = upstream.entity_grid[y][x]
 
-            partial_bp_name = f"e2e_failed_partial_{inter_spacing}"
+        for y in range(downstream.height):
+            for x in range(downstream.width):
+                new_entity_grid[y + downstream_y_offset][x + downstream_x_offset] = downstream.entity_grid[y][x]
 
-            try:
-                factorio_sat.factorio_sat.template.trace_clauses = True
-                sat_ans = sat.belt_balancer(
-                    desired_sat_network,
-                    partialbp.width,
-                    partialbp.height,
-                    prevent_belt_hooks=True,
-                    prevent_small_loops=True,
-                    allow_empty_along_underground=True,
-                    ungroup_ios=True,
-                    underground_length=beltlevel.underground_length,
-                    partial=partial_str
-                )
-                partial_bp_name = f"e2e_worked_partial_bp_{inter_spacing}"
-                logger.debug(f"E2E: Solution found: interchange width = {inter_spacing}")
-                break
-            except NoSolutionsException:
-                logger.debug(f"E2E: No Solutions Found for interchange width = {inter_spacing}")
-            finally:
-                factorio_sat.factorio_sat.template.trace_clauses = False
-                try:
-                    logger.debug(f"partial BP str rendering to {partial_bp_name}")
-                    if common.debug:
-                        to_render = BalancerBlueprint.from_bp_str(partial_str)
-                        BluePrintRenderer.renderToFile(to_render, partial_bp_name)
-                except RuntimeError as e:
-                    logger.debug(f"Failed. Error: {e}")
-
-        if len(sat_ans) == 0:
-            raise RuntimeError(f"E2E: No solutions found for inter-balancer spacing <= {max_inter_spacing}")
-
-        # TODO: go through and replace any useless undergrounds (under - [empty x N] - under)
-
-        ans_bp_str = sat.blueprint_encode(sat_ans, level=beltlevel.name)[0]
-
-        ans = BalancerBlueprint.from_bp_str(ans_bp_str)
+        # make BP
+        ans = BalancerBlueprint.from_entity_grid(new_entity_grid)
 
         partial_bp_name = f"e2e_soln"
         logger.debug(f"E2E: ans BP str rendering to {partial_bp_name}")
         if common.debug:
             BluePrintRenderer.renderToFile(ans, partial_bp_name)
+
+        # get network, ensure it meets balancer standards and has right IO counts
+        ans_net, ans_map = ans.get_network()
+
+        if common.debug:
+            ans_net.render("ans_net")
+
+        if not BalancerProofs.partially_input_balanced_proof(ans_net):
+            raise RuntimeError("E2E result network is not even partially input balanced")
+
+        if not BalancerProofs.partially_output_balanced_proof(ans_net):
+            raise RuntimeError("E2E result network is not even partially output balanced")
+
+        if not BalancerProofs.partially_tu_proof(ans_net):
+            raise RuntimeError("E2E result network is not even partially TU")
 
         return ans
 

@@ -5,9 +5,9 @@ import BalancerBlueprint
 
 logger = common.setup_logger(__name__)
 
-def make_NxN(num_ios: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
+def make_NxN(num_ios: int, level: BeltLevel = BLExpress, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint.BalancerBlueprint:
     if num_ios < 5:
-        return BalancerBlueprint.BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxN(num_ios), level)
+        return BalancerBlueprint.BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxN(num_ios), level, group_inputs, group_outputs)
 
     # find the lowest even number A that is greater than or equal to num_ios
     # Make an AxA balancer, use that as a baseline
@@ -18,23 +18,28 @@ def make_NxN(num_ios: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.Ba
 
     ans = make_NxN(int(A / 2))
 
-    ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(ans)
+    ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(ans, group_inputs, group_outputs)
 
     # loopback remaining I/Os
     ans.loopback_ios(A - num_ios)
 
     return ans
 
-def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
+def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint.BalancerBlueprint:
 
     if max(num_inputs, num_outputs) < 5:
-        return BalancerBlueprint.BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(num_inputs, num_outputs), level)
+        return BalancerBlueprint.BalancerBlueprint.from_network(
+            BalancerNetwork_Book.make_NxM(num_inputs, num_outputs),
+            level,
+            group_inputs=group_inputs,
+            group_outputs=group_outputs
+        )
 
     if num_inputs == num_outputs:
-        return make_NxN(num_inputs, level)
+        return make_NxN(num_inputs, level=level, group_inputs=group_inputs, group_outputs=group_outputs)
 
-    upstream = make_NxN(num_inputs, level)
-    downstream = make_NxN(num_outputs, level)
+    upstream = make_NxN(num_inputs, level=level, group_inputs=group_inputs, group_outputs=True)
+    downstream = make_NxN(num_outputs, level, group_inputs=True, group_outputs=group_outputs)
 
     ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(upstream, downstream)
 
