@@ -8,8 +8,8 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter, QStaticText, QPen
 from vdfparse import VDFParse
 
-import BalancerBlueprint
-from BPEntity import *
+from factoriobalancers import BalancerBlueprint
+from factoriobalancers.BPEntity import *
 
 logger = common.setup_logger(__name__)
 
@@ -23,7 +23,7 @@ asset_dir = "assets"
 ss_imgs = {}
 sprites = {}
 
-from QtAppInst import app
+from factoriobalancers.QtAppInst import app
 assert app, f"Need QApplication instance for {__name__}"
 
 class FactorioNotFoundException(Exception):

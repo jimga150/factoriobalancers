@@ -1,6 +1,6 @@
 from typing import Optional
 
-from factorio_sat.factorio_sat.belt_balancer import *
+from factorio_sat.belt_balancer import *
 from . import sat_common
 
 class NoSolutionsException(Exception):

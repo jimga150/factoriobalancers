@@ -8,11 +8,11 @@ from typing import Optional
 import networkx
 import z3
 
-import BPEntity
-import common
-from Belt import Belt, ColorStrategy
-from Node import Node
-from Splitter import Splitter
+from factoriobalancers import BPEntity
+from factoriobalancers import common
+from factoriobalancers.Belt import Belt, ColorStrategy
+from factoriobalancers.Node import Node
+from factoriobalancers.Splitter import Splitter
 
 logger = common.setup_logger(__name__)
 

@@ -2,7 +2,7 @@ import enum
 import math
 from typing import Optional
 
-import common
+from factoriobalancers import common
 
 logger = common.setup_logger(__name__)
 

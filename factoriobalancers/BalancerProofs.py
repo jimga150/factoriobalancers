@@ -2,9 +2,9 @@ import inspect
 
 import z3
 
-import common
-from BalancerNetwork import BalancerNetwork
-from Belt import ColorStrategy
+from factoriobalancers import common
+from factoriobalancers.BalancerNetwork import BalancerNetwork
+from factoriobalancers.Belt import ColorStrategy
 
 logger = common.setup_logger(__name__)
 

@@ -1,7 +1,7 @@
-import BalancerNetwork_Book
-import common
-from BPEntity import BeltLevel, BLExpress, BPEntity, Direction
-import BalancerBlueprint
+from factoriobalancers import BalancerNetwork_Book
+from factoriobalancers import common
+from factoriobalancers.BPEntity import BeltLevel, BLExpress, BPEntity, Direction
+from factoriobalancers import BalancerBlueprint
 
 logger = common.setup_logger(__name__)
 

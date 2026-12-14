@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "factoriobalancers"
+version = "0.1.0"
+description = "Factorio balancer generation and verification"
+# 3.14 is needed for deferred annotations (see BPEntity.Rotation)
+requires-python = ">=3.14"
+# factorio-sat is installed from the submodule, not listed here: it isn't on PyPI
+dependencies = [
+    "networkx",
+    "graphviz",
+    "PySide6",
+    "vdfparse",
+    "z3-solver",
+]
+
+[project.scripts]
+factoriobalancers = "factoriobalancers.main:main"
+factoriobalancers-gui = "factoriobalancers.GUI:main"
+
+[tool.setuptools]
+packages = [
+    "factoriobalancers",
+    "factoriobalancers.factorio_sat_callable",
+]

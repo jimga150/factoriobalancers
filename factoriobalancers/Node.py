@@ -1,4 +1,4 @@
-from UniqueIDObj import UniqueIDObj
+from factoriobalancers.UniqueIDObj import UniqueIDObj
 
 class Node(UniqueIDObj):
     def __init__(self):

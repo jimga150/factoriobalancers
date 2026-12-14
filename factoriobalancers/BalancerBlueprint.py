@@ -9,23 +9,23 @@ from typing import Optional
 
 import zlib
 
-import BalancerBlueprint_Book
-import BalancerNetwork_Book
-import BalancerProofs
-import BluePrintRenderer
-import common
-import factorio_sat_callable as sat
-from BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
-from BalancerNetwork import BalancerNetwork
-from Belt import Belt
-from Node import Node
-from factorio_sat_callable.belt_balancer import NoSolutionsException
+from factoriobalancers import BalancerBlueprint_Book
+from factoriobalancers import BalancerNetwork_Book
+from factoriobalancers import BalancerProofs
+from factoriobalancers import BluePrintRenderer
+from factoriobalancers import common
+from factoriobalancers import factorio_sat_callable as sat
+from factoriobalancers.BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
+from factoriobalancers.BalancerNetwork import BalancerNetwork
+from factoriobalancers.Belt import Belt
+from factoriobalancers.Node import Node
+from factoriobalancers.factorio_sat_callable.belt_balancer import NoSolutionsException
 
 logger = common.setup_logger(__name__)
 
 EntityGrid = list[list[BPEntity]]
 
-import factorio_sat.factorio_sat.template
+import factorio_sat.template
 
 class BalancerBlueprint:
 
@@ -178,7 +178,7 @@ class BalancerBlueprint:
         for interchange_width in range(ichange_min_width, ichange_max_width+1):
             logger.info(f"Trying interchange spacing of {interchange_width}")
             try:
-                factorio_sat.factorio_sat.template.trace_clauses = True
+                factorio_sat.template.trace_clauses = True
                 sat_ans = sat.belt_balancer(
                     desired_sat_network,
                     partialbp.width + interchange_width,
@@ -196,7 +196,7 @@ class BalancerBlueprint:
             except NoSolutionsException:
                 logger.debug(f"SBS: No Solutions Found for interchange width = {interchange_width}")
             finally:
-                factorio_sat.factorio_sat.template.trace_clauses = False
+                factorio_sat.template.trace_clauses = False
 
         if len(sat_ans) == 0:
             raise RuntimeError(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
@@ -220,7 +220,7 @@ class BalancerBlueprint:
             for input_gap in range(0, ichange_max_width + 1):
                 logger.info(f"Trying input gap of {input_gap}")
                 try:
-                    factorio_sat.factorio_sat.template.trace_clauses = True
+                    factorio_sat.template.trace_clauses = True
                     sat_ans = sat.belt_balancer(
                         desired_sat_network,
                         partialbp.width + input_gap,
@@ -237,7 +237,7 @@ class BalancerBlueprint:
                 except NoSolutionsException:
                     logger.debug(f"SBS: No Solutions Found for input gap = {input_gap}")
                 finally:
-                    factorio_sat.factorio_sat.template.trace_clauses = False
+                    factorio_sat.template.trace_clauses = False
 
             if len(sat_ans) == 0:
                 raise RuntimeError(f"SBS: No Solutions Found for input gap <= {ichange_max_width}")

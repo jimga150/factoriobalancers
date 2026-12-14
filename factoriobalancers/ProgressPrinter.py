@@ -1,7 +1,7 @@
 import datetime
 import time
 
-import common
+from factoriobalancers import common
 
 logger = common.setup_logger(__name__)
 

@@ -1,11 +1,11 @@
 import sys
 
-import BalancerNetwork_Book
-import BalancerProofs
-import common
-import BalancerBlueprint
-from BalancerNetwork import BalancerNetwork
-from Belt import ColorStrategy
+from factoriobalancers import BalancerNetwork_Book
+from factoriobalancers import BalancerProofs
+from factoriobalancers import common
+from factoriobalancers import BalancerBlueprint
+from factoriobalancers.BalancerNetwork import BalancerNetwork
+from factoriobalancers.Belt import ColorStrategy
 
 logger = common.setup_logger(__name__)
 
@@ -29,7 +29,7 @@ logger = common.setup_logger(__name__)
 # TODO: make it more obvious why a blank image is blank (FactorioNotFoundException)
 
 
-if __name__ == '__main__':
+def main():
 
     # bp_str = "0eJyllNtum0AQhl9lNVettCDW8ZFnyFXlXjWRtcDErLSeRbuzjqnld68MdWo3RCnu5QD/N/xzOkJhIzbeEEN+hApD6U3DxhHk8KgJRaGtphJ9ENoGdwlF4bgWwVQYhHsRqMtaFGg5faInWtfexW3dRE4iWbMzjJX4sv7+9Qb2qtsgGu/2pkLxEq0V/KZLhfiG22i1v5Z4FI5sK7ZRe02MWAl2HyHEa40ktLXCUBM5COe7yEXuwjMtsrHmJ1YpSDClowD5jyMEsyVtz+XgtkHIYW88R21BAund+UH/RaLgJMFQhQfI1UneqZyMUj5eKR9GKddXyunpWQISGzbYm+6CdkNxV6CHXL2p8dB4DCFhryk0znNy7jNIaFww/aAc4QB5kqUzCS3kySSdnSRUxmPZv+8c/pVgMjrBDX+A+PCOGBprmNEPsHqSGiZN35EiVei33kWqPrWfdfZ/N6OfNhhIMrsjydgc89FFVrcZrpo4H+Av/qdQNx66HR2ysLzbQjbc3NXdg/dPJVHZiDFUHfeDKVTjd/Dyp92GPEswjDvIr068BKsLtJCD2qgNx43VhJvLiQUJe/Sh39mlmi5Wk8VyuZyv1OTP6chOvwAJ5hl/"
     bp_str = "0eJyllt2O2jAQhV/FmqtWCqgJ+cOPUdGraoUMmYIl40T2mCVFefcKomzTTdZdzKUTz3fG4zkaX2GnHDZGagJ+hQrt3siGZK2Bw+Zoanc4No4WTit5koQV+7L58ZXthBJ6j8YyoV5Fa1lj6rOskP1ySjF6i1sy9h0PTgkzDjHIaq1adnDCCE2IFaP6IwR7PaJmQikmdePIstrcV7Wj+/JGcySV/I3VEiKQ+1pb4D+vYOVBC3U7FrUNAoezNOSEggi0ON0+9DsWMXQRSF3hBXjcRQ9EFqPI5KHIzShy1b1EgJokSexTvy/arXanHRrg8Vs0XhqD1i7ICG2b2tBih4oggqa2sr+2K1yAL/JsvcwiaIGvlll3S+0dMwlhln7mKoRZ+JlpCDP3M7MQZuZn5iHM1M8sQpgrP7N8ppfSeeb6GWY2z4y/PdOgH0GnTrKNkkRo5nG+U8dTC3lhQ6PnXQSVNLjvf+dz6KmTvOjcm+fUQl6Yv4JT73hhqTezINMMjVMss38rmc5JBHlokMg/yHtqIn8bDRl/4uaDvJSP8v2vRDJ11ieaq6/2fQZvGyNrI6kFDkYejgRzKkFDK/MXPgmaWsNtlu+rk8xJBA2x8iGJoJlWPCQRNOLykcQcNMiu2Rj6EoEkPAEfvTsjUGKHCjjE22JLbjs8FSGCMxrbH7KM02KdFGVZ5us4+ft4Kro/RvqW3w=="
@@ -120,3 +120,7 @@ if __name__ == '__main__':
     balancer.render("pri", color_strat=ColorStrategy.PRIORITY)
     balancer.render("flow", color_strat=ColorStrategy.FLOW)
     balancer.render("bp", color_strat=ColorStrategy.BACKPRESSURE)
+
+
+if __name__ == '__main__':
+    main()

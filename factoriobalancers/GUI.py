@@ -6,14 +6,14 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QSizePolicy
 
-import BalancerNetwork_Book
-import BalancerProofs
-import BluePrintRenderer
-import common
-from BPEntity import Rotation, BLExpress
-from BalancerBlueprint import BalancerBlueprint
-from PhotoViewer import PhotoViewer
-from QtAppInst import app
+from factoriobalancers import BalancerNetwork_Book
+from factoriobalancers import BalancerProofs
+from factoriobalancers import BluePrintRenderer
+from factoriobalancers import common
+from factoriobalancers.BPEntity import Rotation, BLExpress
+from factoriobalancers.BalancerBlueprint import BalancerBlueprint
+from factoriobalancers.PhotoViewer import PhotoViewer
+from factoriobalancers.QtAppInst import app
 
 logger = common.setup_logger(__name__)
 
@@ -93,7 +93,7 @@ class GUI(QtWidgets.QWidget):
     def paintEvent(self, event):
         pass
 
-if __name__ == '__main__':
+def main():
 
     widget = GUI()
 
@@ -109,3 +109,7 @@ if __name__ == '__main__':
     widget.show()
 
     sys.exit(app.exec())
+
+
+if __name__ == '__main__':
+    main()

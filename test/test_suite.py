@@ -6,18 +6,18 @@ from pathlib import Path
 
 import z3
 
-import BalancerBlueprint_Book
-import BalancerNetwork_Book
-import BalancerProofs
-import BluePrintRenderer
-import Blueprint_Book
-import UniqueIDObj
-import common
-from BPEntity import BLExpress
-from BalancerBlueprint import BalancerBlueprint
-from BalancerNetwork import BalancerNetwork
-from Belt import ColorStrategy
-from Node import Node
+from factoriobalancers import BalancerBlueprint_Book
+from factoriobalancers import BalancerNetwork_Book
+from factoriobalancers import BalancerProofs
+from factoriobalancers import BluePrintRenderer
+from factoriobalancers import Blueprint_Book
+from factoriobalancers import UniqueIDObj
+from factoriobalancers import common
+from factoriobalancers.BPEntity import BLExpress
+from factoriobalancers.BalancerBlueprint import BalancerBlueprint
+from factoriobalancers.BalancerNetwork import BalancerNetwork
+from factoriobalancers.Belt import ColorStrategy
+from factoriobalancers.Node import Node
 
 logger = common.setup_logger(__name__)
 
@@ -154,6 +154,7 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
         for bp_name, balancer_net_ref in bp_net_pairs:
             with self.subTest(msg=bp_name):
                 bp = BalancerBlueprint.from_bp_str(Blueprint_Book.blueprint_strs[bp_name])
+                BluePrintRenderer.renderToFile(bp, bp_name + "_bp")
                 bp_net, net_map = bp.get_network()
 
                 if common.debug:

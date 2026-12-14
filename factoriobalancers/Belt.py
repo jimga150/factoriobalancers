@@ -2,9 +2,9 @@ from enum import Enum
 
 import z3
 
-import common
-from Node import Node
-from UniqueIDObj import UniqueIDObj
+from factoriobalancers import common
+from factoriobalancers.Node import Node
+from factoriobalancers.UniqueIDObj import UniqueIDObj
 
 logger = common.setup_logger(__name__)
 

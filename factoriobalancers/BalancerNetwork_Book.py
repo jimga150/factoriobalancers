@@ -1,7 +1,7 @@
-import common
-from BalancerNetwork import BalancerNetwork
-from Belt import Belt
-from Node import Node
+from factoriobalancers import common
+from factoriobalancers.BalancerNetwork import BalancerNetwork
+from factoriobalancers.Belt import Belt
+from factoriobalancers.Node import Node
 
 logger = common.setup_logger(__name__)
 

@@ -1,8 +1,8 @@
 from pathlib import Path
 from typing import Optional
 
-import common
-from factorio_sat.factorio_sat.network import *
+from factoriobalancers import common
+from factorio_sat.network import *
 from . import sat_common
 
 

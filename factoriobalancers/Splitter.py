@@ -1,7 +1,7 @@
 import z3
 
-import common
-from Belt import Belt
+from factoriobalancers import common
+from factoriobalancers.Belt import Belt
 
 logger = common.setup_logger(__name__)
 

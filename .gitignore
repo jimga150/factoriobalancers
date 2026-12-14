@@ -1,5 +1,7 @@
 **/*.png
 **/*.txt
 __pycache__
-test/*
 **/.DS_Store
+/.venv/
+*.egg-info/
+build/
