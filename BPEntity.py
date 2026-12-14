@@ -1,4 +1,5 @@
 import enum
+import math
 from typing import Optional
 
 import common
@@ -224,8 +225,8 @@ class BPEntity:
         # which is always in the greater perpendicular coordinate
         # is also positioned this way in the new integer system
         # this is corrected on export
-        self.pos_x = int(entity["position"]["x"])
-        self.pos_y = int(entity["position"]["y"])
+        self.pos_x = math.floor(float(entity["position"]["x"]))
+        self.pos_y = math.floor(float(entity["position"]["y"]))
 
         # to be filled in later
         self.bend = Rotation.NONE
