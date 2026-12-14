@@ -364,6 +364,9 @@ class BlueprintTests(unittest.TestCase):
                 logger.info(f"Generating {n}x{m}...")
                 bp = BalancerBlueprint_Book.make_NxM(n, m)
                 BluePrintRenderer.renderToFile(bp, f"{n}x{m}_bp.png")
+                bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
+                with open(bp_filename, "w", encoding="utf-8") as file:
+                    file.write(bp.to_bp_str())
                 end = time.time()
                 elapsed = end - start
                 balancer_times[f"{n}x{m}"] = elapsed
