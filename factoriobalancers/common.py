@@ -38,6 +38,7 @@ def setup_logger(name: str = None):
         stream_handler = logging.StreamHandler(sys.stdout)
         # stream_handler.setFormatter(fmt)
 
+        os.makedirs(output_folder, exist_ok=True)
         log_path = Path(output_folder) / "main_out.txt"
 
         fh = logging.FileHandler(log_path, mode='w+')
