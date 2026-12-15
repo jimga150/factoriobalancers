@@ -364,32 +364,20 @@ class BlueprintTests(unittest.TestCase):
         max_io_count = 8
         for n in range(1, max_io_count+1):
             with self.subTest(n=n):
-                logger.info(f"Generating {n}x{n}...")
                 bp = BalancerBlueprint_Book.make_NxN(n)
                 BluePrintRenderer.renderToFile(bp, f"{n}_bp.png")
 
     def test_balancer_gen_nxm(self):
         common.clear_output_folder()
-        balancer_times = {}
         max_io_count = 8
         for n in range(1, max_io_count+1):
             for m in range(1, max_io_count+1):
-                start = time.time()
                 # with self.subTest(n=n, m=m):
-                logger.info(f"Generating {n}x{m}...")
                 bp = BalancerBlueprint_Book.make_NxM(n, m)
                 BluePrintRenderer.renderToFile(bp, f"{n}x{m}_bp.png")
                 bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
                 with open(bp_filename, "w", encoding="utf-8") as file:
                     file.write(bp.to_bp_str())
-                end = time.time()
-                elapsed = end - start
-                balancer_times[f"{n}x{m}"] = elapsed
-                logger.info(f"Generated {n}x{m} in {elapsed} seconds.")
-
-        logger.info(f"Done. Generation times:")
-        for k, v in balancer_times.items():
-            logger.info(f"{k}: {v} s")
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):
