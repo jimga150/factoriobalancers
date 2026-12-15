@@ -322,7 +322,7 @@ class BalancerNetwork:
     @staticmethod
     def combine_endtoend_inplace(
             upstream: BalancerNetwork,
-            downstream: Optional[BalancerNetwork] = None,
+            downstream: BalancerNetwork,
             optimize: bool = True,
             upstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
             downstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None
