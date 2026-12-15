@@ -14,7 +14,7 @@ from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BalancerProofs
 from factoriobalancers import BluePrintRenderer
 from factoriobalancers import common
-import factorio_sat as sat
+from factorio_sat import belt_balancer, network, blueprint
 from factoriobalancers.BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import Belt
@@ -98,21 +98,23 @@ class BalancerBlueprint:
         dims_to_try.sort(key=lambda x: x[0]*x[1])
 
         for test_height, test_width in dims_to_try:
+
             logger.info(f"Trying grid {test_width}wx{test_height}h")
-            try:
-                sat_bp = sat.belt_balancer.belt_balancer(
-                    sat_net_str,
-                    test_width,
-                    test_height,
-                    fast=True,
-                    ungroup_inputs=(not group_inputs),
-                    ungroup_outputs=(not group_outputs),
-                    underground_length=bl.underground_length
-                )[0]
-                bp_str = sat.blueprint.blueprint_encode(sat_bp, level=bl.name)[0]
-                return BalancerBlueprint.from_bp_str(bp_str)
-            except NoSolutionsException:
-                pass
+            sat_bps = belt_balancer.belt_balancer(
+                sat_net_str,
+                test_width,
+                test_height,
+                fast=True,
+                ungroup_inputs=(not group_inputs),
+                ungroup_outputs=(not group_outputs),
+                underground_length=bl.underground_length
+            )
+
+            if len(sat_bps) == 0:
+                continue
+
+            bp_str = blueprint.blueprint_encode(sat_bps[0], level=bl.name)[0]
+            return BalancerBlueprint.from_bp_str(bp_str)
 
         raise NoSolutionsException("No Solutions Found")
 
@@ -123,21 +125,21 @@ class BalancerBlueprint:
 
         sub_bp.rotate_to(Direction.RIGHT)
 
-        network, _ = sub_bp.get_network()
+        bp_network, _ = sub_bp.get_network()
 
-        logger.info(f"Combining side by side: {network.get_num_inputs()}x{network.get_num_outputs()}")
+        logger.info(f"Combining side by side: {bp_network.get_num_inputs()}x{bp_network.get_num_outputs()}")
 
         if common.debug:
             BluePrintRenderer.renderToFile(sub_bp, "sub_bp")
-            network.render("sub_bp_network")
+            bp_network.render("sub_bp_network")
 
-        desired_network = BalancerNetwork.combine_sidebyside(network)
+        desired_network = BalancerNetwork.combine_sidebyside(bp_network)
         desired_sat_network = desired_network.export_to_sat_network()
 
         logger.debug(f"Sat: {desired_sat_network}")
 
         if common.debug:
-            sat.network.network_render(desired_sat_network)
+            network.network_render(desired_sat_network)
 
         new_width = sub_bp.width
         new_height = sub_bp.height * 2
@@ -172,38 +174,39 @@ class BalancerBlueprint:
             to_render = BalancerBlueprint.from_bp_str(partial_str)
             BluePrintRenderer.renderToFile(to_render, partial_bp_name)
 
-        sat_ans = []
-
         ichange_min_width = 4
         ichange_max_width = 10
 
+        factorio_sat.template.trace_clauses = True
+
+        sat_bps = []
+
         for interchange_width in range(ichange_min_width, ichange_max_width+1):
+
             logger.info(f"Trying interchange spacing of {interchange_width}")
-            try:
-                factorio_sat.template.trace_clauses = True
-                sat_ans = sat.belt_balancer.belt_balancer(
-                    desired_sat_network,
-                    partialbp.width + interchange_width,
-                    ##im in
-                    partialbp.height,
-                    edge_splitters=True,
-                    prevent_bad_patterns=True,
-                    ungroup_inputs=True,  # let them do whatever regardless for now--this run is just for the interchange.
-                    ungroup_outputs=(not group_outputs),
-                    underground_length=sub_bp.beltlevel.underground_length,
-                    partial=partial_str
-                )
+            sat_bps = belt_balancer.belt_balancer(
+                desired_sat_network,
+                partialbp.width + interchange_width,
+                ##im in
+                partialbp.height,
+                edge_splitters=True,
+                prevent_bad_patterns=True,
+                ungroup_inputs=True,  # let them do whatever regardless for now--this run is just for the interchange.
+                ungroup_outputs=(not group_outputs),
+                underground_length=sub_bp.beltlevel.underground_length,
+                partial=partial_str
+            )
+
+            if len(sat_bps) > 0:
                 logger.debug(f"SBS: Solution Found for interchange width = {interchange_width}")
                 break
-            except NoSolutionsException:
-                logger.debug(f"SBS: No Solutions Found for interchange width = {interchange_width}")
-            finally:
-                factorio_sat.template.trace_clauses = False
 
-        if len(sat_ans) == 0:
-            raise RuntimeError(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
+        factorio_sat.template.trace_clauses = False
 
-        ans_bp_str = sat.blueprint.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
+        if len(sat_bps) == 0:
+            raise NoSolutionsException(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
+
+        ans_bp_str = blueprint.blueprint_encode(sat_bps[0], level=sub_bp.beltlevel.name)[0]
         ans = BalancerBlueprint.from_bp_str(ans_bp_str)
 
         if group_inputs:
@@ -217,34 +220,38 @@ class BalancerBlueprint:
             partial_str = ans_bp_str
 
             logger.info(f"group_inputs = True. Ensuring grouped inputs.")
+
+            factorio_sat.template.trace_clauses = True
+
+            sat_bps = []
+
             # make new entity grid template, then use an interchange iteration like above
             # to check at what gap a grouped input can work with the existing partial
             for input_gap in range(0, ichange_max_width + 1):
+
                 logger.info(f"Trying input gap of {input_gap}")
-                try:
-                    factorio_sat.template.trace_clauses = True
-                    sat_ans = sat.belt_balancer.belt_balancer(
-                        desired_sat_network,
-                        partialbp.width + input_gap,
-                        partialbp.height,
-                        prevent_bad_patterns=True,
-                        ungroup_inputs=False,
-                        ungroup_outputs=(not group_outputs),
-                        underground_length=sub_bp.beltlevel.underground_length,
-                        partial=partial_str,
-                        partial_offset_x = input_gap,
-                    )
+                sat_bps = belt_balancer.belt_balancer(
+                    desired_sat_network,
+                    partialbp.width + input_gap,
+                    partialbp.height,
+                    prevent_bad_patterns=True,
+                    ungroup_inputs=False,
+                    ungroup_outputs=(not group_outputs),
+                    underground_length=sub_bp.beltlevel.underground_length,
+                    partial=partial_str,
+                    partial_offset_x = input_gap,
+                )
+
+                if len(sat_bps) > 0:
                     logger.debug(f"SBS: Solution Found for input gap = {input_gap}")
                     break
-                except NoSolutionsException:
-                    logger.debug(f"SBS: No Solutions Found for input gap = {input_gap}")
-                finally:
-                    factorio_sat.template.trace_clauses = False
 
-            if len(sat_ans) == 0:
-                raise RuntimeError(f"SBS: No Solutions Found for input gap <= {ichange_max_width}")
+            factorio_sat.template.trace_clauses = False
 
-            ans_bp_str = sat.blueprint.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
+            if len(sat_bps) == 0:
+                raise NoSolutionsException(f"SBS: Input grouping: No Solutions Found for input gap <= {ichange_max_width}")
+
+            ans_bp_str = blueprint.blueprint_encode(sat_bps[0], level=sub_bp.beltlevel.name)[0]
             ans = BalancerBlueprint.from_bp_str(ans_bp_str)
 
         partial_bp_name = f"sbs_soln"
