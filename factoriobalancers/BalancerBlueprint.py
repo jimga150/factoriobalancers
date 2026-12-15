@@ -14,18 +14,20 @@ from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BalancerProofs
 from factoriobalancers import BluePrintRenderer
 from factoriobalancers import common
-from factoriobalancers import factorio_sat_callable as sat
+import factorio_sat as sat
 from factoriobalancers.BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import Belt
 from factoriobalancers.Node import Node
-from factoriobalancers.factorio_sat_callable.belt_balancer import NoSolutionsException
 
 logger = common.setup_logger(__name__)
 
 EntityGrid = list[list[BPEntity]]
 
 import factorio_sat.template
+
+class NoSolutionsException(Exception):
+    pass
 
 class BalancerBlueprint:
 
@@ -98,7 +100,7 @@ class BalancerBlueprint:
         for test_height, test_width in dims_to_try:
             logger.info(f"Trying grid {test_width}wx{test_height}h")
             try:
-                sat_bp = sat.belt_balancer(
+                sat_bp = sat.belt_balancer.belt_balancer(
                     sat_net_str,
                     test_width,
                     test_height,
@@ -107,7 +109,7 @@ class BalancerBlueprint:
                     ungroup_outputs=(not group_outputs),
                     underground_length=bl.underground_length
                 )[0]
-                bp_str = sat.blueprint_encode(sat_bp, level=bl.name)[0]
+                bp_str = sat.blueprint.blueprint_encode(sat_bp, level=bl.name)[0]
                 return BalancerBlueprint.from_bp_str(bp_str)
             except NoSolutionsException:
                 pass
@@ -135,7 +137,7 @@ class BalancerBlueprint:
         logger.debug(f"Sat: {desired_sat_network}")
 
         if common.debug:
-            sat.network_render(desired_sat_network)
+            sat.network.network_render(desired_sat_network)
 
         new_width = sub_bp.width
         new_height = sub_bp.height * 2
@@ -179,7 +181,7 @@ class BalancerBlueprint:
             logger.info(f"Trying interchange spacing of {interchange_width}")
             try:
                 factorio_sat.template.trace_clauses = True
-                sat_ans = sat.belt_balancer(
+                sat_ans = sat.belt_balancer.belt_balancer(
                     desired_sat_network,
                     partialbp.width + interchange_width,
                     ##im in
@@ -201,7 +203,7 @@ class BalancerBlueprint:
         if len(sat_ans) == 0:
             raise RuntimeError(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
 
-        ans_bp_str = sat.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
+        ans_bp_str = sat.blueprint.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
         ans = BalancerBlueprint.from_bp_str(ans_bp_str)
 
         if group_inputs:
@@ -221,7 +223,7 @@ class BalancerBlueprint:
                 logger.info(f"Trying input gap of {input_gap}")
                 try:
                     factorio_sat.template.trace_clauses = True
-                    sat_ans = sat.belt_balancer(
+                    sat_ans = sat.belt_balancer.belt_balancer(
                         desired_sat_network,
                         partialbp.width + input_gap,
                         partialbp.height,
@@ -230,7 +232,7 @@ class BalancerBlueprint:
                         ungroup_outputs=(not group_outputs),
                         underground_length=sub_bp.beltlevel.underground_length,
                         partial=partial_str,
-                        partial_offset=(0, input_gap)
+                        partial_offset_x = input_gap,
                     )
                     logger.debug(f"SBS: Solution Found for input gap = {input_gap}")
                     break
@@ -242,7 +244,7 @@ class BalancerBlueprint:
             if len(sat_ans) == 0:
                 raise RuntimeError(f"SBS: No Solutions Found for input gap <= {ichange_max_width}")
 
-            ans_bp_str = sat.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
+            ans_bp_str = sat.blueprint.blueprint_encode(sat_ans, level=sub_bp.beltlevel.name)[0]
             ans = BalancerBlueprint.from_bp_str(ans_bp_str)
 
         partial_bp_name = f"sbs_soln"
