@@ -14,7 +14,6 @@ logger = common.setup_logger(__name__)
 #       TODO: verify to 10x10
 #   TODO: SBS algorithm needs some attention--stop calling SAT balancer maker just for the interchange, it also doesnt scale
 #       TODO: add interchange feature: fixed I/O locations and a taller grid
-#   TODO: make setter for empty that invalidates all fields, or getter that masks them?
 #   TODO: generate TU balancers
 #   TODO: generate universal NxM balancers by applying universal method to NxM balancers
 # TODO: generate balancer networks

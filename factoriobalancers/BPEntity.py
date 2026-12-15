@@ -166,14 +166,14 @@ class BPEntity:
 
     def __init__(self, version: int = default_version, entity: Optional[dict] = None):
 
-        self.empty = entity is None
+        self._empty = entity is None
 
         # set to BPEntity of splitter on other tile when this is part of a pair
         self.splitter_sibling = None
 
         self.direction = Direction.NONE
 
-        if self.empty:
+        if self._empty:
             # dont bother setting other attributes
             return
 
@@ -284,6 +284,30 @@ class BPEntity:
         ans["input_priority"] = str(self.input_priority)
 
         return ans
+
+    @property
+    def empty(self) -> bool:
+        return self._empty
+
+    @empty.setter
+    def empty(self, arg: bool):
+        self._empty = arg
+
+        if not self._empty:
+            return
+
+        self.splitter_sibling = None
+        self.direction = Direction.NONE
+        self.is_phantom = False
+        self.type = IOType.NONE
+        self.output_priority = Priority.NONE
+        self.input_priority = Priority.NONE
+        self.bend = Rotation.NONE
+
+    @empty.deleter
+    def empty(self):
+        del self._empty
+
 
     def is_belt(self) -> bool:
         if self.empty:
