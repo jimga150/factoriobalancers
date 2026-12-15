@@ -2,6 +2,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import Optional
 
 import z3
 
@@ -22,7 +23,7 @@ use_quant_ext_vars = False
 ext_var_quant_denom = 4
 
 
-def setup_logger(name: str = None):
+def setup_logger(name: Optional[str] = None):
 
     root_logger = logging.getLogger()
     
