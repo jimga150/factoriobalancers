@@ -25,5 +25,4 @@ factoriobalancers-gui = "factoriobalancers.GUI:main"
 [tool.setuptools]
 packages = [
     "factoriobalancers",
-    "factoriobalancers.factorio_sat_callable",
 ]
