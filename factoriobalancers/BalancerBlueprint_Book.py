@@ -75,7 +75,25 @@ def make_right_belt(level: BeltLevel = BLExpress) -> BPEntity:
 
     belt_dict = {
         "entity_number": 1,
-        "name": f"{level.prefix()}transport-belt",
+        "name": f"{level.prefix()}{BPEntity.NAME_BELT}",
+        "position": {
+            "x": 0.5,
+            "y": 0.5
+        }
+    }
+
+    belt_entity = BPEntity(entity=belt_dict)
+
+    # manually guarantee direction
+    belt_entity.direction = Direction.RIGHT
+
+    return belt_entity
+
+def make_right_splitter(level: BeltLevel = BLExpress) -> BPEntity:
+
+    belt_dict = {
+        "entity_number": 1,
+        "name": f"{level.prefix()}{BPEntity.NAME_SPLITTER}",
         "position": {
             "x": 0.5,
             "y": 0.5
