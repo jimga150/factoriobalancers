@@ -475,7 +475,7 @@ class BalancerBlueprint:
     def decode_blueprint_str(string: str):
         leading_version_byte = string[0]
         if leading_version_byte != '0':
-            raise RuntimeError('Invalid blueprint version')
+            raise RuntimeError('Invalid blueprint string.')
         string = string[1:]
         compressed = base64.b64decode(string)
         raw_bytes = zlib.decompress(compressed)
