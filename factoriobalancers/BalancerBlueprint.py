@@ -896,6 +896,7 @@ class BalancerBlueprint:
 
         # call after populating an entity grid
 
+        # makes splitter caps
         # ensures unique entity instances
         # ensures unique entity numbers
         # recalculates height and width
@@ -906,6 +907,34 @@ class BalancerBlueprint:
 
         self.net_mapping = None
         self.orientation = None
+
+        # make splitter siblings
+        for y in range(len(self.entity_grid)):
+            for x in range(len(self.entity_grid[0])):
+
+                entity: BPEntity = self.entity_grid[y][x]
+
+                if not entity.is_splitter():
+                    continue
+
+                ss_x = x
+                ss_y = y
+
+                if entity.direction.is_vertical():
+                    ss_x -= 1
+                else:
+                    ss_y -= 1
+
+                if ss_x < 0 or ss_y < 0:
+                    raise RuntimeError(f"entity {entity} (hasnt been enumerated yet, its actually at ({x=}, {y=})) can't have splitter sibling since it would be out of bounds")
+
+                ss_entity = copy.deepcopy(entity)
+
+                ss_entity.is_phantom = True
+
+                self.entity_grid[ss_y][ss_x] = ss_entity
+
+                logger.debug(f"\tLinked {entity} and {ss_entity}")
 
         max_x = max_y = 0
 
