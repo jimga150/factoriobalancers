@@ -166,7 +166,7 @@ class BPEntity:
 
     def __init__(self, version: int = default_version, entity: Optional[dict] = None):
 
-        self._empty = entity is None
+        self.empty = entity is None
 
         # set to BPEntity of splitter on other tile when this is part of a pair
         self.splitter_sibling = None
