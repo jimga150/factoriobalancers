@@ -1011,19 +1011,15 @@ class BalancerBlueprint:
                 if entity.empty:
                     continue
 
-                if entity.is_belt() and self.orientation is None:
-                    if y == 0 and entity.direction == Direction.UP:
-                        self.orientation = Direction.UP
-                    elif y == self.height - 1 and entity.direction == Direction.DOWN:
-                        self.orientation = Direction.DOWN
-                    elif x == self.width - 1 and entity.direction == Direction.RIGHT:
-                        self.orientation = Direction.RIGHT
-                    elif x == 0 and entity.direction == Direction.LEFT:
-                        self.orientation = Direction.LEFT
+                if self.orientation is None and entity.is_output(self.width, self.height):
+                    self.orientation = entity.direction
 
                 bl = entity.level
                 if self.beltlevel is None or bl > self.beltlevel:
                     self.beltlevel = bl
+
+        if self.orientation is None:
+            raise RuntimeError("No outputs could be found to orient this balancer blueprint")
 
         # find belts that should bend when rendered
         for y in range(self.height):
