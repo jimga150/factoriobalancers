@@ -1152,9 +1152,6 @@ class BalancerBlueprint:
                 if self.beltlevel is None or bl > self.beltlevel:
                     self.beltlevel = bl
 
-        if self.orientation is None:
-            raise RuntimeError("No outputs could be found to orient this balancer blueprint")
-
         # find belts that should bend when rendered
         for y in range(self.height):
             for x in range(self.width):
@@ -1318,6 +1315,11 @@ class BalancerBlueprint:
         self.enumerate()
 
     def rotate_to(self, direction: Direction):
+
+        if self.orientation is None:
+            raise RuntimeError("Can't rotate this blueprint to an absolute orientation " \
+            "because it has no known orientation to begin with. " \
+            "Orientation is obtained by finding belts pointing to an edge.")
 
         test_dir = self.orientation
         num_cw_turns = 0
