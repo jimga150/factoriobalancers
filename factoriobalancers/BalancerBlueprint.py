@@ -189,13 +189,25 @@ class BalancerBlueprint:
 
         for io_type, align_dir, aligned_y_coords, unaligned_y_coords in align_params:
 
-            if (not group_inputs) and io_type == IOType.INPUT:
-                align_bps[(io_type, align_dir)] = BalancerBlueprint()
-                continue
-
             logger.debug(f"Making alignment bp: {io_type=}, {align_dir=}, {aligned_y_coords=}, {unaligned_y_coords=}")
 
             align_name = ("in" if io_type == IOType.INPUT else "out") + "_" + ("top" if align_dir == Direction.UP else "bottom")
+
+            if (not group_inputs) and io_type == IOType.INPUT:
+                logger.debug(f"group_inputs set False, skipping {align_name}")
+                align_bps[(io_type, align_dir)] = BalancerBlueprint()
+                continue
+
+            aligned_unaligned_mismatch = False
+            for y in aligned_y_coords:
+                if y not in unaligned_y_coords:
+                    aligned_unaligned_mismatch = True
+                    break
+
+            if not aligned_unaligned_mismatch:
+                logger.debug(f"aligned_y_coords is the same as unaligned_y_coords. skipping {align_name}")
+                align_bps[(io_type, align_dir)] = BalancerBlueprint()
+                continue
 
             if io_type == IOType.OUTPUT:
                 in_y_coords = unaligned_y_coords
@@ -264,16 +276,19 @@ class BalancerBlueprint:
 
             raise RuntimeError(f"SBS: cannot find {str(io_type)} of blueprint")
 
-        if group_inputs:
+        if group_inputs and in_align_bp.width > 0:
             iabp_y = find_lowest_io_of(in_align_bp, IOType.OUTPUT)
             sbp_y = find_lowest_io_of(sub_bp, IOType.INPUT)
             iabp_y_offset = iabp_y - sbp_y
         else:
             iabp_y_offset = 0
 
-        oabp_y = find_lowest_io_of(out_align_bp, IOType.INPUT)
-        sbp_y = find_lowest_io_of(sub_bp, IOType.OUTPUT)
-        oabp_y_offset = oabp_y - sbp_y
+        if out_align_bp.width > 0:
+            oabp_y = find_lowest_io_of(out_align_bp, IOType.INPUT)
+            sbp_y = find_lowest_io_of(sub_bp, IOType.OUTPUT)
+            oabp_y_offset = oabp_y - sbp_y
+        else:
+            oabp_y_offset = 0
 
         new_height = sub_bp.height
         new_width = in_align_bp.width + sub_bp.width + out_align_bp.width
