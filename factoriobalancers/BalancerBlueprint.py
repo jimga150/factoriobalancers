@@ -954,11 +954,6 @@ class BalancerBlueprint:
                 if not entity.is_splitter():
                     continue
 
-                # if entity.direction in [Direction.UP, Direction.RIGHT]:
-                #     return Direction.RIGHT
-                # else:
-                #     return Direction.LEFT
-
                 ss_x = entity.pos_x
                 ss_y = entity.pos_y
 
