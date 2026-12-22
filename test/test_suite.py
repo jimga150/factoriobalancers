@@ -361,6 +361,40 @@ class BlueprintTests(unittest.TestCase):
                 bn2, _ = bp.get_network()
                 self.assertEqual(True, bn.equivalent_to(bn2))
 
+    def test_transformations(self):
+
+        # functions that can be put in an array to sequence transformation actions
+        cw =  lambda bp: bp.rotate(BPEntity.Rotation.CW)
+        ccw = lambda bp: bp.rotate(BPEntity.Rotation.CCW)
+        h =   lambda bp: bp.flip(BPEntity.Axis.HORIZONTAL)
+        v =   lambda bp: bp.flip(BPEntity.Axis.VERTICAL)
+
+        # all of these should simplify to the identity transformation
+        subtests = [
+            ("cw_360",  [cw] * 4),          # rotate all the way around clockwise
+            ("ccw_360", [ccw] * 4),         # rotate all the way around counterclockwise
+            ("h2",      [h] * 2),           # flip horizontally twice
+            ("v2",      [v] * 2),           # flip vertically twice
+            ("hvhv",    [h, v] * 2),        # flip horizontally, then vertically, then repeat
+            ("vhvh",    [v, h] * 2),        # flip vertically, then horizontally, then repeat
+            ("hv180",   [h, v, cw, cw]),    # flip horizontally, then vertically, then rotate 180 degrees
+        ]
+
+        for name, bp_str in Blueprint_Book.blueprint_strs.items():
+
+            bp = BalancerBlueprint.from_bp_str(bp_str)
+            if common.debug:
+                BluePrintRenderer.renderBpToFile(bp, "test_transformations_bp")
+
+            for subtest_name, actions in subtests:
+                with self.subTest(name=subtest_name):
+                    bp2 = copy.deepcopy(bp)
+                    for action in actions:
+                        action(bp2)
+                    if common.debug:
+                        BluePrintRenderer.renderBpToFile(bp2, f"test_transformations_bp_{name}_{subtest_name}")
+                    self.check_bps_eq(bp, bp2)
+
     def test_balancer_gen_scratch(self):
         n = 10
         m = 10
