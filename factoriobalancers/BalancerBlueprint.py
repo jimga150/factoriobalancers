@@ -1140,10 +1140,10 @@ class BalancerBlueprint:
             num_ccw_turns += 1
 
         if num_cw_turns < num_ccw_turns:
-            for i in range(num_cw_turns):
+            for _ in range(num_cw_turns):
                 self.rotate(Rotation.CW)
         else:
-            for i in range(num_ccw_turns):
+            for _ in range(num_ccw_turns):
                 self.rotate(Rotation.CCW)
 
     def loopback_ios(self, num_ios: int):
