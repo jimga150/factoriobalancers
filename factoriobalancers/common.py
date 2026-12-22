@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 import sys
@@ -40,7 +41,7 @@ def setup_logger(name: Optional[str] = None):
         # stream_handler.setFormatter(fmt)
 
         os.makedirs(output_folder, exist_ok=True)
-        log_path = Path(output_folder) / "main_out.txt"
+        log_path = Path(output_folder) / f"main_out_{datetime.datetime.now():%Y%m%d_%H%M%S}_{os.getpid()}.txt"
 
         fh = logging.FileHandler(log_path, mode='w+')
         fh.setFormatter(fmt)
