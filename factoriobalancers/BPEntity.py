@@ -383,27 +383,33 @@ class BPEntity:
 
     def is_input(self, width: int, height: int) -> bool:
 
-        if not self.is_belt():
+        if not (self.is_belt() or self.is_underground()):
             return False
 
         input_dir = self.direction.reverse
         input_dir = input_dir.turn(self.bend.reverse)
 
+        return self.faces_edge(input_dir, width, height)
+
     def is_output(self, width: int, height: int) -> bool:
 
-        if not self.is_belt():
+        if not (self.is_belt() or self.is_underground()):
             return False
 
-        if self.direction == Direction.LEFT:
+        return self.faces_edge(self.direction, width, height)
+
+    def faces_edge(self, direction: Direction, width: int, height: int):
+
+        if direction == Direction.LEFT:
             return self.pos_x == 0
 
-        if self.direction == Direction.RIGHT:
+        if direction == Direction.RIGHT:
             return self.pos_x == width - 1
 
-        if self.direction == Direction.UP:
+        if direction == Direction.UP:
             return self.pos_y == 0
 
-        if self.direction == Direction.DOWN:
+        if direction == Direction.DOWN:
             return self.pos_y == height - 1
 
-        raise Exception(f"Invalid direction: {self.direction }")
+        raise Exception(f"Invalid direction: {direction}")
