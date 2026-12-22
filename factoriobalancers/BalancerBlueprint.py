@@ -276,8 +276,8 @@ class BalancerBlueprint:
             downstream.rotate_to(Direction.RIGHT)
 
         if common.debug:
-            BluePrintRenderer.renderToFile(upstream, f"ce2e_upstream")
-            BluePrintRenderer.renderToFile(downstream, f"ce2e_downstream")
+            BluePrintRenderer.renderBpToFile(upstream, f"ce2e_upstream")
+            BluePrintRenderer.renderBpToFile(downstream, f"ce2e_downstream")
 
         u_net, u_map = upstream.get_network()
         d_net, d_map = downstream.get_network()
