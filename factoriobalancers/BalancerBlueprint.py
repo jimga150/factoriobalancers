@@ -257,7 +257,7 @@ class BalancerBlueprint:
         partial_bp_name = f"sbs_soln"
         logger.debug(f"SBS: ans BP str rendering to {partial_bp_name}")
         if common.debug:
-            BluePrintRenderer.renderToFile(ans, partial_bp_name)
+            BluePrintRenderer.renderBpToFile(ans, f"{prefix}_sbs_soln")
 
         return ans
 
@@ -409,7 +409,7 @@ class BalancerBlueprint:
         partial_bp_name = f"e2e_soln"
         logger.debug(f"E2E: ans BP str rendering to {partial_bp_name}")
         if common.debug:
-            BluePrintRenderer.renderToFile(ans, partial_bp_name)
+            BluePrintRenderer.renderBpToFile(ans, partial_bp_name)
 
         # get network, ensure it meets balancer standards and has right IO counts
         ans_net, ans_map = ans.get_network()
