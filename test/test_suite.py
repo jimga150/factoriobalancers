@@ -354,16 +354,16 @@ class BlueprintTests(unittest.TestCase):
                 self.assertEqual(True, bn.equivalent_to(bn2))
 
     def test_balancer_gen_scratch(self):
-        n = 5
-        m = 1
-        bp = BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(n, m), BLExpress)
-        BluePrintRenderer.renderToFile(bp, f"{n}x{m}t_bp.png")
+        n = 10
+        m = 10
+        # bp = BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(n, m), BPEntity.BLExpress)
+        # BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}t_bp.png")
         bp2 = BalancerBlueprint_Book.make_NxM(n, m)
         BluePrintRenderer.renderBpToFile(bp2, f"{n}x{m}t2_bp.png")
         logger.info(f"Done")
 
     def test_balancer_gen_nxn(self):
-        max_io_count = 8
+        max_io_count = 10
         for n in range(1, max_io_count+1):
             with self.subTest(n=n):
                 bp = BalancerBlueprint_Book.make_NxN(n)
