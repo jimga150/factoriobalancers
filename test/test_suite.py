@@ -1,4 +1,5 @@
 import copy
+import datetime
 import time
 import unittest
 from multiprocessing.dummy import Pool
@@ -6,6 +7,7 @@ from pathlib import Path
 
 import z3
 
+from factorio_sat import blueprint, interchange
 from factoriobalancers import BalancerBlueprint_Book
 from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BalancerProofs
@@ -13,7 +15,7 @@ from factoriobalancers import BluePrintRenderer
 from factoriobalancers import Blueprint_Book
 from factoriobalancers import UniqueIDObj
 from factoriobalancers import common
-from factoriobalancers.BPEntity import BLExpress
+from factoriobalancers import BPEntity
 from factoriobalancers.BalancerBlueprint import BalancerBlueprint
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import ColorStrategy
@@ -346,7 +348,7 @@ class BlueprintTests(unittest.TestCase):
         for n in range(2, 4+1):
             with self.subTest(n=n):
                 bn = BalancerNetwork_Book.make_NxN(n)
-                bp = BalancerBlueprint.from_network(bn, BLExpress)
+                bp = BalancerBlueprint.from_network(bn, BPEntity.BLExpress)
                 BluePrintRenderer.renderToFile(bp, f"{n}_bp.png")
                 bn2, _ = bp.get_network()
                 self.assertEqual(True, bn.equivalent_to(bn2))
@@ -378,6 +380,55 @@ class BlueprintTests(unittest.TestCase):
                 bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
                 with open(bp_filename, "w", encoding="utf-8") as file:
                     file.write(bp.to_bp_str())
+
+    @unittest.SkipTest
+    def test_interchanges(self):
+
+        max_height = 26
+
+        for bl in BPEntity.belt_levels:
+            for h in range(2, max_height+1, 2):
+                with self.subTest(level=bl.name, height=h):
+
+                    start = time.time()
+                    
+                    logger.info(f"Making interchange of height {h} with {bl.name} belts")
+
+                    sat_bps = []
+
+                    for w in range(2, 50):
+                        logger.info(f"{h}h: trying w = {w}")
+
+                        run_start = time.time()
+
+                        sat_bps = interchange.interchange(
+                            w,
+                            h,
+                            underground_length=bl.underground_length
+                        )
+
+                        td_str = str(datetime.timedelta(seconds=(time.time() - run_start)) // 1000000 * 1000000)
+
+                        if len(sat_bps) > 0:
+                            logger.info(f"Found solution for {h}x{w} with {bl.name} belts in {td_str}")
+                            break
+                        
+                        logger.info(f"No solutions found for {h}x{w} with {bl.name} belts in {td_str}")
+
+                    self.assertGreater(len(sat_bps), 0, msg=f"No solutions found for {h}x{w} with {bl.name} belts")
+
+                    ichange_name = f"ichange_{h}_{bl.name}"
+                    bp_str = blueprint.blueprint_encode(sat_bps[0], level=bl.name)[0]
+
+                    bp_str_fname = str(Path(common.output_folder) / f"{ichange_name}.txt")
+                    with open(bp_str_fname, "w") as f:
+                        f.write(bp_str + "\n")
+
+                    bp = BalancerBlueprint.from_bp_str(bp_str)
+                    BluePrintRenderer.renderBpToFile(bp, ichange_name)
+
+                    td_str = str(datetime.timedelta(seconds=(time.time() - start)) // 1000000 * 1000000)
+                    logger.info(f"Generated interchange of height {h} in {td_str}")
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):

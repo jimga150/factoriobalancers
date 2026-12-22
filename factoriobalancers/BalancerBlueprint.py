@@ -3,6 +3,7 @@ import base64
 import copy
 import json
 import math
+from pathlib import Path
 import sys
 from itertools import chain
 from typing import Optional
@@ -63,6 +64,32 @@ class BalancerBlueprint:
         ans.entity_grid = copy.deepcopy(entity_grid)
         ans.enumerate()
         return ans
+
+    @staticmethod
+    def get_interchange(height: int, beltLevel: BeltLevel) -> BalancerBlueprint:
+        if height % 2:
+            raise RuntimeError("Interchange height must be multiple of 2")
+
+        interchange_bp_path = Path("interchanges") / f"ichange_{height}_{beltLevel.name}.txt"
+
+        if not interchange_bp_path.is_file():
+            # i /could/ try to generate this on the fly but the largest ones cached already (26 high)
+            # took about 2.5 hours to make apiece.
+            # I'd rather not risk something actually trying to make a larger one
+            # considering they may not realize what they're in for
+            # If you need a larger one, see test_suite.py -> test_interchanges
+            raise RuntimeError(f"No interchange found for height {height} and level {beltLevel.name}"
+                               f" (looking for {str(interchange_bp_path)})")
+
+        with open(interchange_bp_path) as f:
+            bp_str = f.read()
+
+        ans = BalancerBlueprint.from_bp_str(bp_str)
+
+        assert ans.beltlevel == beltLevel
+
+        return ans
+
 
     @staticmethod
     def from_network(network: BalancerNetwork, bl: BeltLevel, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint:
