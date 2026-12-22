@@ -15,7 +15,7 @@ from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BalancerProofs
 from factoriobalancers import BluePrintRenderer
 from factoriobalancers import common
-from factorio_sat import belt_balancer, network, blueprint
+from factorio_sat import belt_balancer, interchange, blueprint
 from factoriobalancers.BPEntity import Axis, BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import Belt
@@ -146,143 +146,235 @@ class BalancerBlueprint:
         raise NoSolutionsException("No Solutions Found")
 
     @staticmethod
-    def combine_sidebyside(sub_bp: BalancerBlueprint, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint:
-        # stamp down two right next to each other
-        # use as partial solution for Factorio-SAT, solving for the complete network
+    def combine_sidebyside(sub_bp: BalancerBlueprint, group_inputs: bool = False) -> BalancerBlueprint:
+        # align outputs (and optionally inputs) to either top of bottom corner
+        # stamp two down, one flipped, so that all outputs (and optionally inputs) are in a row
+        # add a prebaked interchange to the outputs, plus splitters and output belts
 
         sub_bp.rotate_to(Direction.RIGHT)
 
         bp_network, _ = sub_bp.get_network()
 
-        logger.info(f"Combining side by side: {bp_network.get_num_inputs()}x{bp_network.get_num_outputs()}")
+        prefix = f"sbs_{bp_network.get_num_inputs()}x{bp_network.get_num_outputs()}"
+
+        logger.info(f"Combining side by side: {prefix}")
 
         if common.debug:
-            BluePrintRenderer.renderToFile(sub_bp, "sub_bp")
-            bp_network.render("sub_bp_network")
+            BluePrintRenderer.renderBpToFile(sub_bp, f"{prefix}_sub_bp")
+            bp_network.render(f"{prefix}_sub_bp_network")
 
-        desired_network = BalancerNetwork.combine_sidebyside(bp_network)
-        desired_sat_network = desired_network.export_to_sat_network()
+        # get version of sub_bp with I/Os aligned and locked to either top or bottom edge
+        max_align_width = 7
 
-        logger.debug(f"Sat: {desired_sat_network}")
+        in_unaligned_y_coords = []
+        for y in range(sub_bp.height):
+            entity = sub_bp.entity_grid[y][0]
+            if entity.is_input(sub_bp.width, sub_bp.height):
+                in_unaligned_y_coords.append(y)
 
+        out_unaligned_y_coords = []
+        for y in range(sub_bp.height):
+            entity = sub_bp.entity_grid[y][-1]
+            if entity.is_output(sub_bp.width, sub_bp.height):
+                out_unaligned_y_coords.append(y)
+
+        align_params = [
+            (IOType.INPUT, Direction.UP, list(range(bp_network.get_num_inputs())), in_unaligned_y_coords),
+            (IOType.INPUT, Direction.DOWN, list(range(sub_bp.height-1, sub_bp.height-bp_network.get_num_inputs()-1, -1)), in_unaligned_y_coords),
+            (IOType.OUTPUT, Direction.UP, list(range(bp_network.get_num_outputs())), out_unaligned_y_coords),
+            (IOType.OUTPUT, Direction.DOWN, list(range(sub_bp.height-1, sub_bp.height-bp_network.get_num_outputs()-1, -1)), out_unaligned_y_coords),
+        ]
+
+        align_bps: dict[tuple[IOType, Direction], BalancerBlueprint] = {}
+
+        for io_type, align_dir, aligned_y_coords, unaligned_y_coords in align_params:
+
+            if (not group_inputs) and io_type == IOType.INPUT:
+                align_bps[(io_type, align_dir)] = BalancerBlueprint()
+                continue
+
+            logger.debug(f"Making alignment bp: {io_type=}, {align_dir=}, {aligned_y_coords=}, {unaligned_y_coords=}")
+
+            align_name = ("in" if io_type == IOType.INPUT else "out") + "_" + ("top" if align_dir == Direction.UP else "bottom")
+
+            if io_type == IOType.OUTPUT:
+                in_y_coords = unaligned_y_coords
+                out_y_coords = aligned_y_coords
+            else:
+                in_y_coords = aligned_y_coords
+                out_y_coords = unaligned_y_coords
+
+            for w in range(1, max_align_width+1):
+                logger.info(f"Trying {align_name} alignment spacing of {w}")
+                logger.debug(f"{in_y_coords=}, {out_y_coords=}")
+
+                sat_bps = interchange.io_aligner(
+                    in_y_coords,
+                    out_y_coords,
+                    w,
+                    sub_bp.height,
+                    sub_bp.beltlevel.underground_length
+                )
+
+                if len(sat_bps) > 0:
+                    logger.info(f"SBS: {align_name} alignment solution found for width = {w}")
+                    break
+
+            if len(sat_bps) == 0:
+                raise NoSolutionsException(f"SBS: no {align_name} alignment solution found for width = {w}")
+
+            bp_str = blueprint.blueprint_encode(sat_bps[0], level=sub_bp.beltlevel.name)[0]
+            bp = BalancerBlueprint.from_bp_str(bp_str)
+
+            if common.debug:
+                BluePrintRenderer.renderBpToFile(bp, f"{prefix}_{align_name}_align")
+
+            align_bps[(io_type, align_dir)] = bp
+
+        top_align_width = align_bps[(IOType.INPUT, Direction.UP)].width + align_bps[(IOType.OUTPUT, Direction.UP)].width
+        bottom_align_width = align_bps[(IOType.INPUT, Direction.DOWN)].width + align_bps[(IOType.OUTPUT, Direction.DOWN)].width
+
+        logger.debug(f"Top alignment width: {top_align_width}")
+        logger.debug(f"Bottom alignment width: {bottom_align_width}")
+
+        if top_align_width > bottom_align_width:
+            # use alignment to bottom edge
+            align_dir = Direction.DOWN
+        else:
+            # use alignment to top edge
+            align_dir = Direction.UP
+
+        in_align_bp = align_bps[(IOType.INPUT, align_dir)]
+        out_align_bp = align_bps[(IOType.OUTPUT, align_dir)]
+        
         if common.debug:
-            network.network_render(desired_sat_network)
+            BluePrintRenderer.renderBpToFile(in_align_bp, f"{prefix}_in_align_bp")
+            BluePrintRenderer.renderBpToFile(out_align_bp, f"{prefix}_out_align_bp")
 
-        new_width = sub_bp.width
-        new_height = sub_bp.height * 2
+        def find_lowest_io_of(bp: BalancerBlueprint, io_type: IOType):
+            for y in range(0, bp.height):
+                if io_type == IOType.INPUT:
+                    entity = bp.entity_grid[y][0]
+                    if entity.is_input(bp.width, bp.height):
+                        return y
+                else:
+                    entity = bp.entity_grid[y][-1]
+                    if entity.is_output(bp.width, bp.height):
+                        return y
 
+            raise RuntimeError(f"SBS: cannot find {str(io_type)} of blueprint")
+
+        if group_inputs:
+            iabp_y = find_lowest_io_of(in_align_bp, IOType.OUTPUT)
+            sbp_y = find_lowest_io_of(sub_bp, IOType.INPUT)
+            iabp_y_offset = iabp_y - sbp_y
+        else:
+            iabp_y_offset = 0
+
+        oabp_y = find_lowest_io_of(out_align_bp, IOType.INPUT)
+        sbp_y = find_lowest_io_of(sub_bp, IOType.OUTPUT)
+        oabp_y_offset = oabp_y - sbp_y
+
+        new_height = sub_bp.height
+        new_width = in_align_bp.width + sub_bp.width + out_align_bp.width
+        
         new_entity_grid: EntityGrid = []
         for y in range(new_height):
             new_entity_grid.append([])
             for x in range(new_width):
-                entity = sub_bp.entity_grid[y % sub_bp.height][x]
+
+                if x < in_align_bp.width:
+                    iabp_y = y + iabp_y_offset
+                    if 0 < iabp_y < in_align_bp.height:
+                        entity = in_align_bp.entity_grid[iabp_y][x]
+                    else:
+                        entity = BPEntity()
+                elif x < in_align_bp.width + sub_bp.width:
+                    entity = sub_bp.entity_grid[y][x - in_align_bp.width]
+                else:
+                    oabp_y = y + oabp_y_offset
+                    if 0 <= oabp_y < out_align_bp.height:
+                        entity = out_align_bp.entity_grid[oabp_y][x - in_align_bp.width - sub_bp.width]
+                    else:
+                        entity = BPEntity()
+
                 new_entity_grid[-1].append(entity)
 
-        partialbp = BalancerBlueprint.from_entity_grid(new_entity_grid)
+        sub_bp_aligned = BalancerBlueprint.from_entity_grid(new_entity_grid)
 
-        partialbp.version = 1 << major_version_offset_bits
-
-        partial_bp_name = f"sbs_partial"
-        logger.debug(f"SBS: partial BP str rendering to {partial_bp_name}")
         if common.debug:
-            BluePrintRenderer.renderToFile(partialbp, partial_bp_name)
+            BluePrintRenderer.renderBpToFile(sub_bp_aligned, f"{prefix}_sub_bp_aligned")
 
-        # partial_str = partialbp.to_bp_str((0, partialbp.width - 2))
-        for y in range(partialbp.height):
-            entity = partialbp.entity_grid[y][-1]
-            if entity.direction == Direction.RIGHT:
-                entity.empty = True
+        # flip it and double it such that the I/Os are grouped
+        # pin an interchange on the end
+        # put splitters after that, and belts after that
+        sub_bp_aligned_flipped = copy.deepcopy(sub_bp_aligned).flip(Axis.VERTICAL)
 
-        partial_str = partialbp.to_bp_str()
-
-        partial_bp_name = f"sbs_partial_posttrim"
-        logger.debug(f"SBS: partial BP str rendering to {partial_bp_name}")
         if common.debug:
-            to_render = BalancerBlueprint.from_bp_str(partial_str)
-            BluePrintRenderer.renderToFile(to_render, partial_bp_name)
+            BluePrintRenderer.renderBpToFile(sub_bp_aligned_flipped, f"{prefix}_sub_bp_aligned_flipped")
 
-        ichange_min_width = 4
-        ichange_max_width = 10
+        if align_dir == Direction.DOWN:
+            top_bp = sub_bp_aligned
+            bot_bp = sub_bp_aligned_flipped
+        else:
+            top_bp = sub_bp_aligned_flipped
+            bot_bp = sub_bp_aligned
 
-        factorio_sat.template.trace_clauses = True
+        if common.debug:
+            BluePrintRenderer.renderBpToFile(top_bp, f"{prefix}_top_bp")
+            BluePrintRenderer.renderBpToFile(bot_bp, f"{prefix}_bot_bp")
 
-        sat_bps = []
+        ichange = BalancerBlueprint.get_interchange(bp_network.get_num_outputs()*2, sub_bp_aligned.beltlevel)
+        splitter = BalancerBlueprint_Book.make_right_splitter(sub_bp_aligned.beltlevel)
+        belt = BalancerBlueprint_Book.make_right_belt(sub_bp_aligned.beltlevel)
 
-        for interchange_width in range(ichange_min_width, ichange_max_width+1):
+        new_height = sub_bp_aligned.height * 2
+        new_width = sub_bp_aligned.width + ichange.width + 2
 
-            logger.info(f"Trying interchange spacing of {interchange_width}")
-            sat_bps = belt_balancer.belt_balancer(
-                desired_sat_network,
-                partialbp.width + interchange_width,
-                ##im in
-                partialbp.height,
-                edge_splitters=True,
-                prevent_bad_patterns=True,
-                ungroup_inputs=True,  # let them do whatever regardless for now--this run is just for the interchange.
-                ungroup_outputs=(not group_outputs),
-                underground_length=sub_bp.beltlevel.underground_length,
-                partial=partial_str
-            )
+        new_entity_grid = []
+        for y in range(new_height):
 
-            if len(sat_bps) > 0:
-                logger.debug(f"SBS: Solution Found for interchange width = {interchange_width}")
-                break
+            new_entity_grid.append([])
 
-        factorio_sat.template.trace_clauses = False
+            # y coord of interchange (also applies to splitter column)
+            ichange_y = y - top_bp.height + bp_network.get_num_outputs()
 
-        if len(sat_bps) == 0:
-            raise NoSolutionsException(f"SBS: No Solutions Found for interchange width <= {ichange_max_width}")
+            for x in range(new_width):
+                if x < sub_bp_aligned.width:
+                    if y < top_bp.height:
+                        entity = top_bp.entity_grid[y][x]
+                    else:
+                        entity = bot_bp.entity_grid[y - top_bp.height][x]
+                elif x < sub_bp_aligned.width + ichange.width:
+                    if 0 <= ichange_y < ichange.height:
+                        ichange_x = x - sub_bp_aligned.width
+                        entity = ichange.entity_grid[ichange_y][ichange_x]
+                    else:
+                        # outside if interchange grid, just make it empty
+                        entity = BPEntity()
+                elif x == sub_bp_aligned.width + ichange.width:
+                    # splitter column
+                    if 0 <= ichange_y < ichange.height and ichange_y % 2:
+                        # only add splitters on odd rows of interchange
+                        entity = splitter
+                    else:
+                        # outside of interchange grid y, or splitter cap, just make it empty
+                        entity = BPEntity()
+                elif x == sub_bp_aligned.width + ichange.width + 1:
+                    # splitter column
+                    if 0 <= ichange_y < ichange.height:
+                        # only add splitters on odd rows of interchange
+                        entity = belt
+                    else:
+                        # outside of interchange grid y, just make it empty
+                        entity = BPEntity()
+                else:
+                    raise RuntimeError("SBS interchange stiching: x out of range")
 
-        ans_bp_str = blueprint.blueprint_encode(sat_bps[0], level=sub_bp.beltlevel.name)[0]
-        ans = BalancerBlueprint.from_bp_str(ans_bp_str)
+                new_entity_grid[-1].append(entity)
 
-        if group_inputs:
+        ans = BalancerBlueprint.from_entity_grid(new_entity_grid)
 
-            partial_bp_name = f"sbs_ichange_soln"
-            logger.debug(f"SBS: ans BP str rendering to {partial_bp_name}")
-            if common.debug:
-                BluePrintRenderer.renderToFile(ans, partial_bp_name)
-
-            partialbp = ans
-            partial_str = ans_bp_str
-
-            logger.info(f"group_inputs = True. Ensuring grouped inputs.")
-
-            factorio_sat.template.trace_clauses = True
-
-            sat_bps = []
-
-            # make new entity grid template, then use an interchange iteration like above
-            # to check at what gap a grouped input can work with the existing partial
-            for input_gap in range(0, ichange_max_width + 1):
-
-                logger.info(f"Trying input gap of {input_gap}")
-                sat_bps = belt_balancer.belt_balancer(
-                    desired_sat_network,
-                    partialbp.width + input_gap,
-                    partialbp.height,
-                    prevent_bad_patterns=True,
-                    ungroup_inputs=False,
-                    ungroup_outputs=(not group_outputs),
-                    underground_length=sub_bp.beltlevel.underground_length,
-                    partial=partial_str,
-                    partial_offset_x = input_gap,
-                )
-
-                if len(sat_bps) > 0:
-                    logger.debug(f"SBS: Solution Found for input gap = {input_gap}")
-                    break
-
-            factorio_sat.template.trace_clauses = False
-
-            if len(sat_bps) == 0:
-                raise NoSolutionsException(f"SBS: Input grouping: No Solutions Found for input gap <= {ichange_max_width}")
-
-            ans_bp_str = blueprint.blueprint_encode(sat_bps[0], level=sub_bp.beltlevel.name)[0]
-            ans = BalancerBlueprint.from_bp_str(ans_bp_str)
-
-        partial_bp_name = f"sbs_soln"
-        logger.debug(f"SBS: ans BP str rendering to {partial_bp_name}")
         if common.debug:
             BluePrintRenderer.renderBpToFile(ans, f"{prefix}_sbs_soln")
 

@@ -26,7 +26,7 @@ def make_NxN(num_ios: int, level: BeltLevel = BLExpress, group_inputs: bool = Fa
 
         ans = make_NxN(int(A / 2))
 
-        ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(ans, group_inputs, group_outputs)
+        ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(ans, group_inputs)
 
         # loopback remaining I/Os
         ans.loopback_ios(A - num_ios)
