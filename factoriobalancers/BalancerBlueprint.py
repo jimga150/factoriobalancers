@@ -684,7 +684,7 @@ class BalancerBlueprint:
                 # make copy of splitter entity at that coord
                 splitter_cap_entity = copy.deepcopy(entity)
 
-                if entity.direction.is_vertical():
+                if entity.direction.axis == Axis.VERTICAL:
                     self.entity_grid[y][x - 1] = splitter_cap_entity
                     splitter_cap_entity.pos_x = entity.pos_x - 1
                     splitter_cap_entity.pos_y = entity.pos_y
@@ -1039,7 +1039,7 @@ class BalancerBlueprint:
                 ss_x = x
                 ss_y = y
 
-                if entity.direction.is_vertical():
+                if entity.direction.axis == Axis.VERTICAL:
                     ss_x -= 1
                 else:
                     ss_y -= 1
@@ -1105,7 +1105,7 @@ class BalancerBlueprint:
                 ss_x = entity.pos_x
                 ss_y = entity.pos_y
 
-                if entity.direction.is_vertical():
+                if entity.direction.axis == Axis.VERTICAL:
                     ss_x -= 1
                 else:
                     ss_y -= 1
@@ -1240,9 +1240,9 @@ class BalancerBlueprint:
                 else:
                     offset = 0
 
-                if axis == Axis.VERTICAL and entity.direction.is_horizontal():
+                if axis == Axis.VERTICAL and entity.direction.axis == Axis.HORIZONTAL:
                     new_y += offset
-                elif axis == Axis.HORIZONTAL and entity.direction.is_vertical():
+                elif axis == Axis.HORIZONTAL and entity.direction.axis == Axis.HORIZONTAL:
                     new_x += offset
                 
                 entity.bend = entity.bend.reverse
@@ -1270,8 +1270,8 @@ class BalancerBlueprint:
                 if not entity.is_splitter():
                     continue
                 # swap splitter heads with phantoms, in specific situations
-                if (rot == Rotation.CW and entity.direction.is_horizontal()) or \
-                        (rot == Rotation.CCW and entity.direction.is_vertical()):
+                if (rot == Rotation.CW and entity.direction.axis == Axis.HORIZONTAL) or \
+                        (rot == Rotation.CCW and entity.direction.axis == Axis.VERTICAL):
                     ss_y, ss_x = entity.splitter_sibling.pos
                     self.entity_grid[ss_y][ss_x] = entity
                     self.entity_grid[y][x] = entity.splitter_sibling

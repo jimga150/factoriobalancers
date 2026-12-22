@@ -248,7 +248,7 @@ def get_tbelt_sprite_under(entity: BPEntity) -> Sprite:
 
 def get_splitter_sprite(entity: BPEntity) -> Sprite:
 
-    if entity.direction.is_vertical():
+    if entity.direction.axis == Axis.VERTICAL:
         offset = QPoint(-64, 0)
     else:
         offset = QPoint(0, -64)

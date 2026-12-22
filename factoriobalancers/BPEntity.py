@@ -60,18 +60,16 @@ class Direction(enum.Enum):
         raise RuntimeError(f'Invalid direction: {self}')
 
     def flip(self, axis: Axis) -> Direction:
-        if (self.is_horizontal() and axis == Axis.HORIZONTAL) or (self.is_vertical() and axis == Axis.VERTICAL):
+        if axis == self.axis:
             return self.reverse
         return self
 
-    def is_vertical(self) -> bool:
-        return self in [Direction.UP, Direction.DOWN]
-
-    def is_horizontal(self) -> bool:
-        return self in [Direction.LEFT, Direction.RIGHT]
+    @property
+    def axis(self) -> Axis:
+        return Axis.VERTICAL if self in [Direction.UP, Direction.DOWN] else Axis.HORIZONTAL
 
     def is_perpendicular(self, other: Direction) -> bool:
-        return self.is_vertical() != other.is_vertical()
+        return self.axis != other.axis
 
     def to_int(self, version: int) -> int:
         mul = 2 if version >> major_version_offset_bits == 1 else 4
@@ -275,7 +273,7 @@ class BPEntity:
 
         # splitters place the center on the line between the halves
         if self.is_splitter():
-            if self.direction.is_vertical():
+            if self.direction.axis == Axis.VERTICAL:
                 x_center -= 0.5
             else:
                 y_center -= 0.5
