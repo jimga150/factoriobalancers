@@ -1254,7 +1254,7 @@ class BalancerBlueprint:
 
                 if axis == Axis.VERTICAL and entity.direction.axis == Axis.HORIZONTAL:
                     new_y += offset
-                elif axis == Axis.HORIZONTAL and entity.direction.axis == Axis.HORIZONTAL:
+                elif axis == Axis.HORIZONTAL and entity.direction.axis == Axis.VERTICAL:
                     new_x += offset
                 
                 entity.bend = entity.bend.reverse
