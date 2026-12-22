@@ -15,11 +15,11 @@ class Rotation(enum.Enum):
     CW = 0
     CCW = 1
 
-    @staticmethod
-    def reverse(arg: Rotation) -> Rotation:
-        if arg == Rotation.NONE:
-            return arg
-        return Rotation.CW if arg == Rotation.CCW else Rotation.CCW
+    @property
+    def reverse(self) -> Rotation:
+        if self == Rotation.NONE:
+            return self
+        return Rotation.CW if self == Rotation.CCW else Rotation.CCW
 
 class Direction(enum.Enum):
     NONE = -1
@@ -28,31 +28,32 @@ class Direction(enum.Enum):
     DOWN = 2
     LEFT = 3
 
-    @staticmethod
-    def reverse(arg: Direction) -> Direction:
-        if arg == Direction.UP:
+    @property
+    def reverse(self) -> Direction:
+        if self == Direction.NONE:
+            return self
+        if self == Direction.UP:
             return Direction.DOWN
-        elif arg == Direction.DOWN:
+        elif self == Direction.DOWN:
             return Direction.UP
-        elif arg == Direction.RIGHT:
+        elif self == Direction.RIGHT:
             return Direction.LEFT
-        elif arg == Direction.LEFT:
+        elif self == Direction.LEFT:
             return Direction.RIGHT
-        raise RuntimeError(f'Invalid direction: {arg}')
+        raise RuntimeError(f'Invalid direction: {self}')
 
-    @staticmethod
-    def turn(direc: Direction, rot: Rotation) -> Direction:
+    def turn(self, rot: Rotation) -> Direction:
         if rot == Rotation.NONE:
-            return direc
-        if direc == Direction.UP:
+            return self
+        if self == Direction.UP:
             return Direction.RIGHT if rot == Rotation.CW else Direction.LEFT
-        elif direc == Direction.DOWN:
+        elif self == Direction.DOWN:
             return Direction.LEFT if rot == Rotation.CW else Direction.RIGHT
-        elif direc == Direction.RIGHT:
+        elif self == Direction.RIGHT:
             return Direction.DOWN if rot == Rotation.CW else Direction.UP
-        elif direc == Direction.LEFT:
+        elif self == Direction.LEFT:
             return Direction.UP if rot == Rotation.CW else Direction.DOWN
-        raise RuntimeError(f'Invalid direction: {direc}')
+        raise RuntimeError(f'Invalid direction: {self}')
 
     def is_vertical(self) -> bool:
         return self in [Direction.UP, Direction.DOWN]
@@ -334,7 +335,7 @@ class BPEntity:
             raise ValueError("This BPEntity is empty")
         if not self.is_underground():
             raise ValueError("This BPEntity is not an underground")
-        return self.direction if self.type == IOType.OUTPUT else Direction.reverse(self.direction)
+        return self.direction if self.type == IOType.OUTPUT else self.direction.reverse
 
     def get_underground_len(self) -> int:
 
@@ -385,22 +386,8 @@ class BPEntity:
         if not self.is_belt():
             return False
 
-        input_dir = Direction.reverse(self.direction)
-        input_dir = Direction.turn(input_dir, Rotation.reverse(self.bend))
-
-        if input_dir == Direction.LEFT:
-            return self.pos_x == 0
-
-        if input_dir == Direction.RIGHT:
-            return self.pos_x == width-1
-
-        if input_dir == Direction.UP:
-            return self.pos_y == 0
-
-        if input_dir == Direction.DOWN:
-            return self.pos_y == height-1
-
-        raise Exception(f"Invalid direction: {input_dir}")
+        input_dir = self.direction.reverse
+        input_dir = input_dir.turn(self.bend.reverse)
 
     def is_output(self, width: int, height: int) -> bool:
 

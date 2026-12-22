@@ -791,7 +791,7 @@ class BalancerBlueprint:
             dist_from_start = 0
             while True:
                 try:
-                    dir_to_try = Direction.reverse(from_entity.direction) if reverse else from_entity.direction
+                    dir_to_try = from_entity.direction.reverse if reverse else from_entity.direction
                     candidate_x, candidate_y = self.get_coord_in_direction(candidate_x, candidate_y,
                                                                            dir_to_try)
                     dist_from_start += 1
@@ -808,7 +808,7 @@ class BalancerBlueprint:
                 if candidate_entity.direction.is_perpendicular(from_entity.direction):
                     continue
 
-                if Direction.reverse(candidate_entity.direction) == from_entity.direction:
+                if candidate_entity.direction.reverse == from_entity.direction:
                     raise RuntimeError(
                         f"Underground in balancer ({str(from_entity)}) has broken link--sees underground flowing in opposite direction")
 
@@ -823,15 +823,15 @@ class BalancerBlueprint:
         elif reverse:
             # not looking for an underground pair, just look for things pointing here
             dirs_to_try = [
-                Direction.reverse(from_entity.direction),
-                Direction.turn(from_entity.direction, Rotation.CW),
-                Direction.turn(from_entity.direction, Rotation.CCW)
+                from_entity.direction.reverse,
+                from_entity.direction.turn(Rotation.CW),
+                from_entity.direction.turn(Rotation.CCW)
             ]
 
             if from_entity.is_underground() or from_entity.is_splitter() or from_entity.is_splitter_cap():
                 # underground entrance or splitter, only relevant direction is backwards
                 dirs_to_try = [
-                    Direction.reverse(from_entity.direction)
+                    from_entity.direction.reverse
                 ]
 
             entities_pointing_here = []
@@ -848,7 +848,7 @@ class BalancerBlueprint:
                 if candidate_entity.empty:
                     continue
 
-                if (candidate_entity.direction == Direction.reverse(dir_to_try) and
+                if (candidate_entity.direction == dir_to_try.reverse and
                         not (candidate_entity.is_underground() and candidate_entity.type == IOType.INPUT)):
                     # this entity is pointing to from_entity (excluding undergrounds closing to this direction)
                     debug_str += f"({x1}, {y1})"
@@ -1044,7 +1044,7 @@ class BalancerBlueprint:
 
                 connected_from_behind = False
                 try:
-                    x1, y1 = self.get_coord_in_direction(x, y, Direction.reverse(b_dir))
+                    x1, y1 = self.get_coord_in_direction(x, y, b_dir.reverse)
                     candidate_entity = self.entity_grid[y1][x1]
                     if candidate_entity.is_underground():
                         if candidate_entity.opening_dir() != b_dir:
@@ -1060,8 +1060,8 @@ class BalancerBlueprint:
                     # will never be bent
                     continue
 
-                dir_cw = Direction.turn(b_dir, Rotation.CW)
-                dir_ccw = Direction.turn(b_dir, Rotation.CCW)
+                dir_cw = b_dir.turn(Rotation.CW)
+                dir_ccw = b_dir.turn(Rotation.CCW)
 
                 connected_from_left = False
                 try:
@@ -1132,7 +1132,7 @@ class BalancerBlueprint:
                 if entity.empty:
                     continue
                 # rotate all entities in place
-                entity.direction = Direction.turn(entity.direction, rot)
+                entity.direction = entity.direction.turn(rot)
 
         for y in range(self.height):
             for x in range(self.width):
@@ -1154,13 +1154,13 @@ class BalancerBlueprint:
         test_dir = self.orientation
         num_cw_turns = 0
         while test_dir != direction:
-            test_dir = Direction.turn(test_dir, Rotation.CW)
+            test_dir = test_dir.turn(Rotation.CW)
             num_cw_turns += 1
 
         test_dir = self.orientation
         num_ccw_turns = 0
         while test_dir != direction:
-            test_dir = Direction.turn(test_dir, Rotation.CCW)
+            test_dir = test_dir.turn(Rotation.CCW)
             num_ccw_turns += 1
 
         if num_cw_turns < num_ccw_turns:
