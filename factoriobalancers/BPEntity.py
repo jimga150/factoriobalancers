@@ -21,6 +21,10 @@ class Rotation(enum.Enum):
             return self
         return Rotation.CW if self == Rotation.CCW else Rotation.CCW
 
+class Axis(enum.Enum):
+    VERTICAL = 0,
+    HORIZONTAL = 1
+
 class Direction(enum.Enum):
     NONE = -1
     UP = 0
@@ -54,6 +58,11 @@ class Direction(enum.Enum):
         elif self == Direction.LEFT:
             return Direction.UP if rot == Rotation.CW else Direction.DOWN
         raise RuntimeError(f'Invalid direction: {self}')
+
+    def flip(self, axis: Axis) -> Direction:
+        if (self.is_horizontal() and axis == Axis.HORIZONTAL) or (self.is_vertical() and axis == Axis.VERTICAL):
+            return self.reverse
+        return self
 
     def is_vertical(self) -> bool:
         return self in [Direction.UP, Direction.DOWN]

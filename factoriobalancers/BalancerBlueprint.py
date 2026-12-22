@@ -15,7 +15,7 @@ from factoriobalancers import BalancerProofs
 from factoriobalancers import BluePrintRenderer
 from factoriobalancers import common
 from factorio_sat import belt_balancer, network, blueprint
-from factoriobalancers.BPEntity import BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
+from factoriobalancers.BPEntity import Axis, BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import Belt
 from factoriobalancers.Node import Node
@@ -1097,6 +1097,44 @@ class BalancerBlueprint:
                 else:
                     # implies not connected from left so the input of the belt bends right (so it bends counterclockwise)
                     entity.bend = Rotation.CW
+
+    def flip(self, axis: Axis) -> BalancerBlueprint:
+        new_entity_grid: EntityGrid = []
+
+        for y in range(self.height):
+            new_entity_grid.append([BPEntity() for _ in range(self.width)])
+
+        for y in range(self.height):
+            for x in range(self.width):
+
+                entity = self.entity_grid[y][x]
+
+                new_y = self.height-y-1 if axis == Axis.VERTICAL else y
+                new_x = self.width-x-1 if axis == Axis.HORIZONTAL else x
+
+                # account for spliiters and caps: if their spatial order is being reversed in all this,
+                # we need to flip it back again
+                if entity.is_splitter():
+                    offset = 1
+                elif entity.is_splitter_cap():
+                    offset = -1
+                else:
+                    offset = 0
+
+                if axis == Axis.VERTICAL and entity.direction.is_horizontal():
+                    new_y += offset
+                elif axis == Axis.HORIZONTAL and entity.direction.is_vertical():
+                    new_x += offset
+                
+                entity.bend = entity.bend.reverse
+                entity.direction = entity.direction.flip(axis)
+
+                new_entity_grid[new_y][new_x] = entity
+
+        self.entity_grid = new_entity_grid
+        self.enumerate()
+
+        return self
 
     def rotate(self, rot: Rotation):
 
