@@ -319,8 +319,13 @@ class BlueprintTests(unittest.TestCase):
 
         logger.debug(export_str)
 
-        bp_dict_1 = BalancerBlueprint.decode_blueprint_str(bp_str)
-        bp_dict_2 = BalancerBlueprint.decode_blueprint_str(export_str)
+        bp2 = BalancerBlueprint.from_bp_str(export_str)
+
+        self.check_bps_eq(bp, bp2)
+
+    def check_bps_eq(self, bp1: BalancerBlueprint, bp2: BalancerBlueprint):
+        bp_dict_1 = bp1.to_bp_dict()["blueprint"]
+        bp_dict_2 = bp2.to_bp_dict()["blueprint"]
 
         # check that each entity list has sequential entity numbers
         bp1_entity_numbers = [int(x["entity_number"]) for x in bp_dict_1["entities"]]
@@ -339,6 +344,9 @@ class BlueprintTests(unittest.TestCase):
 
         for entity_dict in bp_dict_2["entities"]:
             entity_dict["entity_number"] = None
+
+        bp_dict_1["entities"] = sorted(bp_dict_1["entities"], key=lambda d: (d["position"]["y"], d["position"]["x"]))
+        bp_dict_2["entities"] = sorted(bp_dict_2["entities"], key=lambda d: (d["position"]["y"], d["position"]["x"]))
 
         self.assertEqual(True, common.dicts_eq(bp_dict_1, bp_dict_2))
 
