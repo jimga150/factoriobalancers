@@ -436,6 +436,6 @@ def renderBpToFile(bp: BalancerBlueprint.BalancerBlueprint, filename: str):
 
     filepath = str(Path(common.output_folder) / filename)
     if not filepath.endswith(".png"):
-        filepath += ".png"
+        filepath += ".jpg"
 
-    img.save(filepath)
+    img.save(filepath, "JPG", 50)
