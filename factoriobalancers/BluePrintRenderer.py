@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter, QStaticText, QPen
 from vdfparse import VDFParse
 
-from factoriobalancers import BalancerBlueprint
+from factoriobalancers import BalancerBlueprint, Belt, Node
 from factoriobalancers.BPEntity import *
 
 logger = common.setup_logger(__name__)
@@ -353,7 +353,7 @@ def get_sprite_by_entity(entity: BPEntity) -> Sprite:
 
     return sprites[entity_key]
 
-def drawEntity(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter, entity: BPEntity):
+def drawEntityTo(entity: BPEntity, p: QPainter, net_mapping: Optional[dict[BPEntity, Belt.Belt | Node.Node]] = None):
 
     if not entity.is_real():
         # logger.debug(f"Not real...")
@@ -368,11 +368,14 @@ def drawEntity(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter, entity: BPE
     sprite = get_sprite_by_entity(entity)
     p.drawImage(sprite_pos + sprite.offset, sprite.img)
 
-    if common.debug and draw_entity_ids and bp.net_mapping is not None and entity in bp.net_mapping:
-        node = bp.net_mapping[entity]
+    if common.debug and draw_entity_ids and net_mapping is not None and entity in net_mapping:
+        node = net_mapping[entity]
         p.drawStaticText(sprite_pos, QStaticText(str(node) + f" ({hex(node.id)[2:]})"))
 
-def paintBPTo(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter):
+def paintBpTo(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter):
+
+    if common.debug and draw_entity_ids and bp.net_mapping is None:
+        bp.get_network()
 
     if not ss_populated:
         try:
@@ -392,27 +395,27 @@ def paintBPTo(bp: BalancerBlueprint.BalancerBlueprint, p: QPainter):
             entity = bp.entity_grid[y][x]
             if entity.is_belt():
                 # logger.debug(f"--Drawing entity at {x}, {y}")
+                drawEntityTo(entity, p, net_mapping=bp.net_mapping)
     for y in range(bp.height):
         for x in range(bp.width):
             entity = bp.entity_grid[y][x]
             if not entity.is_belt():
                 # logger.debug(f"Drawing nonbelt at {x}, {y} ({hex(id(entity))[3:]})")
-                drawEntity(bp, p, entity)
+                drawEntityTo(entity, p, net_mapping=bp.net_mapping)
 
     p.restore()
 
-def renderToQImage(bp: BalancerBlueprint.BalancerBlueprint) -> QImage:
+def renderBpToQImage(bp: BalancerBlueprint.BalancerBlueprint) -> QImage:
+
+    if len(bp.entity_grid) == 0:
+        return QImage()
 
     sprite_overhead_px = 16
-
-    width = bp.width * tile_size.width()
-    height = (bp.height * tile_size.height()) + sprite_overhead_px
-    img = QImage(width, height, QImage.Format.Format_ARGB32)
-    img.fill(QColor(0, 0, 0, 0))  # transparency
-
-    if common.debug and draw_entity_ids and bp.net_mapping is None:
-        # make network map to reference in render
-        bp.get_network()
+    
+    height = (len(bp.entity_grid) * tile_size.height()) + sprite_overhead_px
+    width = len(bp.entity_grid[0]) * tile_size.width()
+    img = QImage(width, height, QImage.Format.Format_RGB32)
+    img.fill(QColor(32, 32, 32))  # transparency
 
     with QPainter(img) as painter:
 
@@ -421,15 +424,15 @@ def renderToQImage(bp: BalancerBlueprint.BalancerBlueprint) -> QImage:
         painter.translate(0, sprite_overhead_px)
         painter.setPen(QPen(QColor(255, 255, 255)))
 
-        paintBPTo(bp, painter)
+        paintBpTo(bp, painter)
 
         painter.restore()
 
     return img
 
-def renderToFile(bp: BalancerBlueprint.BalancerBlueprint, filename: str):
+def renderBpToFile(bp: BalancerBlueprint.BalancerBlueprint, filename: str):
 
-    img = renderToQImage(bp)
+    img = renderBpToQImage(bp)
 
     filepath = str(Path(common.output_folder) / filename)
     if not filepath.endswith(".png"):
