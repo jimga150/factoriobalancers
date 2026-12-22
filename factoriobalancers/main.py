@@ -12,8 +12,13 @@ logger = common.setup_logger(__name__)
 # TODO: make balancer blueprints
 #   TODO: make NxM balancers
 #       TODO: verify to 10x10
-#   TODO: SBS algorithm needs some attention--stop calling SAT balancer maker just for the interchange, it also doesnt scale
-#       TODO: add interchange feature: fixed I/O locations and a taller grid
+#   TODO: SBS: check if aligned = unaligned coords for an aligner BP and slot in empty BP if so
+#   TODO: make test to check rotation + flip
+#       TODO: rotate 360 = same
+#       TODO: flip h x2 = same
+#       TODO: flip v x2 = same
+#       TODO: flip h, v, h, v = same
+#       TODO: flip h, v, rotate 180 = same
 #   TODO: generate TU balancers
 #   TODO: generate universal NxM balancers by applying universal method to NxM balancers
 # TODO: generate balancer networks
