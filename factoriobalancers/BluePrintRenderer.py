@@ -434,8 +434,10 @@ def renderBpToFile(bp: BalancerBlueprint.BalancerBlueprint, filename: str):
 
     img = renderBpToQImage(bp)
 
-    filepath = str(Path(common.output_folder) / filename)
-    if not filepath.endswith(".png"):
-        filepath += ".jpg"
+    file_extension = ".jpg"
 
-    img.save(filepath, "JPG", 50)
+    filepath = str(Path(common.output_folder) / filename)
+    if not filepath.endswith(file_extension):
+        filepath += file_extension
+
+    img.save(filepath, None, 50)

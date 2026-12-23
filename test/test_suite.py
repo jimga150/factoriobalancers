@@ -354,7 +354,7 @@ class BlueprintTests(unittest.TestCase):
             with self.subTest(n=n):
                 bn = BalancerNetwork_Book.make_NxN(n)
                 bp = BalancerBlueprint.from_network(bn, BPEntity.BLExpress)
-                BluePrintRenderer.renderBpToFile(bp, f"{n}_bp.png")
+                BluePrintRenderer.renderBpToFile(bp, f"{n}_bp")
                 bn2, _ = bp.get_network()
                 self.assertEqual(True, bn.equivalent_to(bn2))
 
@@ -396,9 +396,9 @@ class BlueprintTests(unittest.TestCase):
         n = 10
         m = 10
         # bp = BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(n, m), BPEntity.BLExpress)
-        # BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}t_bp.png")
+        # BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}t_bp")
         bp2 = BalancerBlueprint_Book.make_NxM(n, m)
-        BluePrintRenderer.renderBpToFile(bp2, f"{n}x{m}t2_bp.png")
+        BluePrintRenderer.renderBpToFile(bp2, f"{n}x{m}t2_bp")
         logger.info(f"Done")
 
     def test_balancer_gen_nxn(self):
@@ -406,7 +406,7 @@ class BlueprintTests(unittest.TestCase):
         for n in range(1, max_io_count+1):
             with self.subTest(n=n):
                 bp = BalancerBlueprint_Book.make_NxN(n)
-                BluePrintRenderer.renderBpToFile(bp, f"{n}_bp.png")
+                BluePrintRenderer.renderBpToFile(bp, f"{n}_bp")
 
     def test_balancer_gen_nxm(self):
         max_io_count = 10
@@ -414,7 +414,7 @@ class BlueprintTests(unittest.TestCase):
             for m in range(1, max_io_count+1):
                 with self.subTest(n=n, m=m):
                     bp = BalancerBlueprint_Book.make_NxM(n, m)
-                    BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}_bp.png")
+                    BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}_bp")
                     bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
                     with open(bp_filename, "w", encoding="utf-8") as file:
                         file.write(bp.to_bp_str())
@@ -473,7 +473,7 @@ class BlueprintRendererTests(unittest.TestCase):
         for bp_name, bp_str in Blueprint_Book.blueprint_strs.items():
             logger.info(f"Rendering {bp_name}...")
             bp = BalancerBlueprint.from_bp_str(bp_str)
-            BluePrintRenderer.renderBpToFile(bp, f"{bp_name}.png")
+            BluePrintRenderer.renderBpToFile(bp, f"{bp_name}")
 
 if __name__ == '__main__':
     unittest.main()
