@@ -224,7 +224,8 @@ class BalancerBlueprint:
                     out_y_coords,
                     w,
                     sub_bp.height,
-                    sub_bp.beltlevel.underground_length
+                    sub_bp.beltlevel.underground_length,
+                    inputs_straight=(io_type == IOType.INPUT)
                 )
 
                 if len(sat_bps) > 0:
