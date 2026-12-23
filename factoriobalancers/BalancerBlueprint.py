@@ -300,7 +300,7 @@ class BalancerBlueprint:
 
                 if x < in_align_bp.width:
                     iabp_y = y + iabp_y_offset
-                    if 0 < iabp_y < in_align_bp.height:
+                    if 0 <= iabp_y < in_align_bp.height:
                         entity = in_align_bp.entity_grid[iabp_y][x]
                     else:
                         entity = BPEntity()
