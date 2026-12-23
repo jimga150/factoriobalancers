@@ -415,12 +415,12 @@ class BlueprintTests(unittest.TestCase):
         max_io_count = 8
         for n in range(1, max_io_count+1):
             for m in range(1, max_io_count+1):
-                # with self.subTest(n=n, m=m):
-                bp = BalancerBlueprint_Book.make_NxM(n, m)
-                BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}_bp.png")
-                bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
-                with open(bp_filename, "w", encoding="utf-8") as file:
-                    file.write(bp.to_bp_str())
+                with self.subTest(n=n, m=m):
+                    bp = BalancerBlueprint_Book.make_NxM(n, m)
+                    BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}_bp.png")
+                    bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
+                    with open(bp_filename, "w", encoding="utf-8") as file:
+                        file.write(bp.to_bp_str())
 
     @unittest.SkipTest
     def test_interchanges(self):
