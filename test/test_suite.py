@@ -412,7 +412,6 @@ class BlueprintTests(unittest.TestCase):
                 BluePrintRenderer.renderBpToFile(bp, f"{n}_bp.png")
 
     def test_balancer_gen_nxm(self):
-        common.clear_output_folder()
         max_io_count = 8
         for n in range(1, max_io_count+1):
             for m in range(1, max_io_count+1):
