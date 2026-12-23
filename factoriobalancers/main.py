@@ -10,7 +10,6 @@ from factoriobalancers.Belt import ColorStrategy
 logger = common.setup_logger(__name__)
 
 # TODO: make balancer blueprints
-#   TODO: lower width floor in from_network
 #   TODO: make proof call in E2E out in the NxM/NxN call, and only in an option that defaults off
 #   TODO: add balancer book balancers to use as cache, and to improve results
 #   TODO: generate TU balancers

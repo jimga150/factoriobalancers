@@ -119,7 +119,7 @@ class BalancerBlueprint:
         min_height = max_io_cnt
         max_height = max_io_cnt + 2
 
-        min_width = max_io_cnt + 1
+        min_width = max_io_cnt
         max_width = max_io_cnt * 3
 
         dims_to_try = []
