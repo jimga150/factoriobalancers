@@ -103,8 +103,7 @@ class BalancerBlueprint:
             network.render("desired_network")
 
         sat_net_str = network.export_to_sat_network()
-        logger.debug("SAT net string:")
-        logger.debug(sat_net_str)
+        logger.debug(f"SAT net string:\n{sat_net_str}")
 
         max_io_cnt = max(network.get_num_inputs(), network.get_num_outputs())
 
