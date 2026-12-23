@@ -92,7 +92,13 @@ class BalancerBlueprint:
 
 
     @staticmethod
-    def from_network(network: BalancerNetwork, bl: BeltLevel, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint:
+    def from_network(
+        network: BalancerNetwork,
+        bl: BeltLevel,
+        group_inputs: bool = False,
+        group_outputs: bool = False,
+        prioritize_grouped_ios: bool = True
+    ) -> BalancerBlueprint:
 
         logger.info(f"Making blueprint straight from network: {network.get_num_inputs()}x{network.get_num_outputs()}")
 
@@ -119,20 +125,22 @@ class BalancerBlueprint:
         dims_to_try = []
         for h in range(min_height, max_height+1):
             for w in range(min_width, max_width+1):
-                dims_to_try.append([h, w])
+                if prioritize_grouped_ios and ((not group_inputs) or (not group_outputs)):
+                    dims_to_try.append([h, w, True])
+                dims_to_try.append([h, w, False])
 
-        dims_to_try.sort(key=lambda x: x[0]*x[1])
+        dims_to_try.sort(key=lambda x: (x[0]*x[1], not x[2]))
 
-        for test_height, test_width in dims_to_try:
+        for test_height, test_width, force_grouped_ios in dims_to_try:
 
-            logger.info(f"Trying grid {test_width}wx{test_height}h")
+            logger.info(f"Trying grid {test_width}wx{test_height}h, {'' if force_grouped_ios else 'not '}trying grouped I/Os")
             sat_bps = belt_balancer.belt_balancer(
                 sat_net_str,
                 test_width,
                 test_height,
                 fast=True,
-                ungroup_inputs=(not group_inputs),
-                ungroup_outputs=(not group_outputs),
+                ungroup_inputs=(not group_inputs) and (not force_grouped_ios),
+                ungroup_outputs=(not group_outputs) and (not force_grouped_ios),
                 underground_length=bl.underground_length
             )
 
