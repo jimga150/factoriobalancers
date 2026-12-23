@@ -57,8 +57,7 @@ def clear_output_folder():
     if not Path.exists(Path(output_folder)):
         return
     for item in os.listdir(output_folder):
-        if item.endswith(".png"):
-            os.remove(os.path.join(output_folder, item))
+        os.remove(os.path.join(output_folder, item))
 
 def term_str(name, frac: float) -> str:
 

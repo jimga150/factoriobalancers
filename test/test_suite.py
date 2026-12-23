@@ -104,9 +104,6 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
 
     @classmethod
     def setUpClass(cls):
-
-        common.clear_output_folder()
-
         cls.balancer22d = BalancerNetwork_Book.make_2x2_double()
         cls.balancer31 = BalancerNetwork_Book.make_NxM(3, 1)
         cls.balancer44 = BalancerNetwork_Book.make_NxN(4)
