@@ -10,9 +10,8 @@ from typing import Optional
 
 import zlib
 
-from factoriobalancers import BalancerBlueprint_Book
+from factoriobalancers import BalancerBlueprint_Book, BalancerProofs
 from factoriobalancers import BalancerNetwork_Book
-from factoriobalancers import BalancerProofs
 from factoriobalancers import BluePrintRenderer
 from factoriobalancers import common
 from factorio_sat import belt_balancer, interchange, blueprint
@@ -554,19 +553,10 @@ class BalancerBlueprint:
             BluePrintRenderer.renderBpToFile(ans, partial_bp_name)
 
         # get network, ensure it meets balancer standards and has right IO counts
-        ans_net, ans_map = ans.get_network()
+        ans_net, _ = ans.get_network()
 
         if common.debug:
             ans_net.render("ans_net")
-
-        if not BalancerProofs.partially_input_balanced_proof(ans_net):
-            raise RuntimeError("E2E result network is not even partially input balanced")
-
-        if not BalancerProofs.partially_output_balanced_proof(ans_net):
-            raise RuntimeError("E2E result network is not even partially output balanced")
-
-        if not BalancerProofs.partially_tu_proof(ans_net):
-            raise RuntimeError("E2E result network is not even partially TU")
 
         return ans
 
@@ -765,6 +755,18 @@ class BalancerBlueprint:
 
     def entites_as_flat_list(self) -> list[BPEntity]:
         return list(chain.from_iterable(self.entity_grid))
+
+    def prove_regular(self):
+        net, _ = self.get_network()
+        
+        if not BalancerProofs.partially_input_balanced_proof(net):
+            raise RuntimeError("Balancer Blueprint is not even partially input balanced")
+        
+        if not BalancerProofs.partially_output_balanced_proof(net):
+            raise RuntimeError("Balancer Blueprint is not even partially output balanced")
+        
+        if not BalancerProofs.partially_tu_proof(net):
+            raise RuntimeError("Balancer Blueprint is not even partially TU")
 
     def get_network(self, optimize: bool = False) -> tuple[BalancerNetwork, dict[BPEntity, Belt | Node]]:
 

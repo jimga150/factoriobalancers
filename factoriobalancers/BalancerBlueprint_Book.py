@@ -8,7 +8,13 @@ from factoriobalancers import BalancerBlueprint
 
 logger = common.setup_logger(__name__)
 
-def make_NxN(num_ios: int, level: BeltLevel = BLExpress, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint.BalancerBlueprint:
+def make_NxN(
+        num_ios: int,
+        level: BeltLevel = BLExpress,
+        group_inputs: bool = False,
+        group_outputs: bool = False,
+        prove_regular: bool = False
+    ) -> BalancerBlueprint.BalancerBlueprint:
 
     start = time.time()
 
@@ -34,9 +40,19 @@ def make_NxN(num_ios: int, level: BeltLevel = BLExpress, group_inputs: bool = Fa
     td_str = str(datetime.timedelta(seconds=(time.time() - start)) // 1000000 * 1000000)
     logger.debug(f"Generated {num_ios}x{num_ios} balancer in {td_str}")
 
+    if prove_regular:
+        ans.prove_regular()
+
     return ans
 
-def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress, group_inputs: bool = False, group_outputs: bool = False) -> BalancerBlueprint.BalancerBlueprint:
+def make_NxM(
+        num_inputs: int,
+        num_outputs: int,
+        level: BeltLevel = BLExpress,
+        group_inputs: bool = False,
+        group_outputs: bool = False,
+        prove_regular: bool = False,
+    ) -> BalancerBlueprint.BalancerBlueprint:
 
     start = time.time()
     
@@ -50,7 +66,7 @@ def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress, gr
             group_outputs=group_outputs
         )
     elif num_inputs == num_outputs:
-        ans = make_NxN(num_inputs, level=level, group_inputs=group_inputs, group_outputs=group_outputs)
+        ans = make_NxN(num_inputs, level=level, group_inputs=group_inputs, group_outputs=group_outputs, prove_regular=False)
     else:
         upstream = make_NxN(num_inputs, level=level, group_inputs=group_inputs, group_outputs=True)
         downstream = make_NxN(num_outputs, level, group_inputs=True, group_outputs=group_outputs)
@@ -58,6 +74,9 @@ def make_NxM(num_inputs: int, num_outputs: int, level: BeltLevel = BLExpress, gr
 
     td_str = str(datetime.timedelta(seconds=(time.time() - start)) // 1000000 * 1000000)
     logger.debug(f"Generated {num_inputs}x{num_outputs} balancer in {td_str}")
+
+    if prove_regular:
+        ans.prove_regular()
 
     return ans
 
