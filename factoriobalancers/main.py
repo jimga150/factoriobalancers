@@ -9,6 +9,7 @@ from factoriobalancers.Belt import ColorStrategy
 
 logger = common.setup_logger(__name__)
 
+# TODO: go through lint log
 # TODO: make balancer blueprints
 #   TODO: add balancer book balancers to use as cache, and to improve results
 #       TODO: need NxNs marked with NxM_<level>, where <level> is normal, fast, express, or turbo
