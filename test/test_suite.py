@@ -430,10 +430,17 @@ class BlueprintTests(unittest.TestCase):
     def test_transformations(self):
 
         # functions that can be put in an array to sequence transformation actions
-        cw = lambda bp: bp.rotate(BPEntity.Rotation.CW)
-        ccw = lambda bp: bp.rotate(BPEntity.Rotation.CCW)
-        h = lambda bp: bp.flip(BPEntity.Axis.HORIZONTAL)
-        v = lambda bp: bp.flip(BPEntity.Axis.VERTICAL)
+        def cw(bp):
+            bp.rotate(BPEntity.Rotation.CW)
+
+        def ccw(bp):
+            bp.rotate(BPEntity.Rotation.CCW)
+
+        def h(bp):
+            bp.flip(BPEntity.Axis.HORIZONTAL)
+
+        def v(bp):
+            bp.flip(BPEntity.Axis.VERTICAL)
 
         # all of these should simplify to the identity transformation
         subtests = [
@@ -473,7 +480,7 @@ class BlueprintTests(unittest.TestCase):
         # BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}t_bp")
         bp2 = BalancerBlueprint_Book.make_NxM(n, m)
         BluePrintRenderer.renderBpToFile(bp2, f"{n}x{m}t2_bp")
-        logger.info(f"Done")
+        logger.info("Done")
 
     def test_balancer_gen_nxn(self):
         max_io_count = 10
