@@ -62,6 +62,8 @@ def clear_output_folder():
     if not Path.exists(Path(output_folder)):
         return
     for item in os.listdir(output_folder):
+        if item.startswith("main_out_") and item.endswith(".txt"):
+            continue
         os.remove(os.path.join(output_folder, item))
 
 
