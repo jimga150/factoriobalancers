@@ -76,8 +76,19 @@ class NodeTests(unittest.TestCase):
                     logger.error(f"{str(node)} ({hash(node)}) ({id(node)})")
                 self.assertEqual(1, len(same_names))
 
+
 class BalancerNetworkTests(unittest.TestCase):
-    def runtest_balancer(self, balancer: BalancerNetwork, ptu: bool, tu: bool, pi: bool, fi: bool, po: bool, fo: bool, name: str = ""):
+    def runtest_balancer(
+        self,
+        balancer: BalancerNetwork,
+        ptu: bool,
+        tu: bool,
+        pi: bool,
+        fi: bool,
+        po: bool,
+        fo: bool,
+        name: str = "",
+    ):
 
         if len(name) > 0:
             name += " "
@@ -89,16 +100,21 @@ class BalancerNetworkTests(unittest.TestCase):
             self.assertEqual(tu, BalancerProofs.tu_proof(balancer))
 
         with self.subTest(msg=f"{name}Partially Input Balanced"):
-            self.assertEqual(pi, BalancerProofs.partially_input_balanced_proof(balancer))
+            self.assertEqual(
+                pi, BalancerProofs.partially_input_balanced_proof(balancer)
+            )
 
         with self.subTest(msg=f"{name}Input balanced"):
             self.assertEqual(fi, BalancerProofs.input_balanced_proof(balancer))
 
         with self.subTest(msg=f"{name}Partially Output Balanced"):
-            self.assertEqual(po, BalancerProofs.partially_output_balanced_proof(balancer))
+            self.assertEqual(
+                po, BalancerProofs.partially_output_balanced_proof(balancer)
+            )
 
         with self.subTest(msg=f"{name}Output Balanced"):
             self.assertEqual(fo, BalancerProofs.output_balanced_proof(balancer))
+
 
 class CustomBalancerNetworkTests(BalancerNetworkTests):
 
@@ -108,14 +124,17 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
         cls.balancer31 = BalancerNetwork_Book.make_NxM(3, 1)
         cls.balancer44 = BalancerNetwork_Book.make_NxN(4)
         cls.balancer44TU = BalancerNetwork.combine_endtoend(cls.balancer44)
-        cls.balancer44loop = BalancerNetwork.make_tap_loop(cls.balancer44TU, cls.balancer44)
+        cls.balancer44loop = BalancerNetwork.make_tap_loop(
+            cls.balancer44TU, cls.balancer44
+        )
         cls.balancer88TU = BalancerNetwork_Book.make_8x8_TU()
 
     def test_2x2d(self):
 
         # s = self.balancer22d.get_solver()
         # s.push()
-        # s.assert_and_track(z3.Sum([x.supply_var() for x in self.balancer22d.get_outputs()]) == z3.Sum([x.demand_var() for x in self.balancer22d.get_outputs()]), "all_equal")
+        # s.assert_and_track(z3.Sum([x.supply_var() for x in self.balancer22d.get_outputs()])
+        # == z3.Sum([x.demand_var() for x in self.balancer22d.get_outputs()]), "all_equal")
 
         self.runtest_balancer(self.balancer22d, True, True, True, True, True, True)
 
@@ -152,7 +171,9 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
 
         for bp_name, balancer_net_ref in bp_net_pairs:
             with self.subTest(msg=bp_name):
-                bp = BalancerBlueprint.from_bp_str(Blueprint_Book.blueprint_strs[bp_name])
+                bp = BalancerBlueprint.from_bp_str(
+                    Blueprint_Book.blueprint_strs[bp_name]
+                )
                 BluePrintRenderer.renderBpToFile(bp, bp_name + "_bp")
                 bp_net, net_map = bp.get_network()
 
@@ -163,19 +184,22 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
 
                 self.assertEqual(True, bp_net.equivalent_to(balancer_net_ref))
 
+
 class BookBalancerNetworkTests(BalancerNetworkTests):
 
     def test_NxN(self):
         max_n = 8
-        for n in range(1, max_n+1):
+        for n in range(1, max_n + 1):
             balancer = BalancerNetwork_Book.make_NxN(n)
-            self.runtest_balancer(balancer, True, n <= 2, True, n <= 2, True, n <= 2, f"{n}x{n}")
+            self.runtest_balancer(
+                balancer, True, n <= 2, True, n <= 2, True, n <= 2, f"{n}x{n}"
+            )
 
     def test_NxM(self):
         max_in = 6
         max_out = 6
         for num_inputs in range(1, max_in + 1):
-            for num_outputs in range(1, max_out+1):
+            for num_outputs in range(1, max_out + 1):
                 self.make_runtest_NxM_balancer(num_inputs, num_outputs)
 
     def test_play(self):
@@ -186,13 +210,16 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
         self.runtest_balancer(
             balancer,
             True,
-            (num_inputs <= 2 and num_outputs <= 2) or num_inputs == 1 or num_outputs == 1,
+            (num_inputs <= 2 and num_outputs <= 2)
+            or num_inputs == 1
+            or num_outputs == 1,
             True,
             num_inputs <= 2,
             True,
             num_outputs <= 2,
-            f"{num_inputs}x{num_outputs}"
+            f"{num_inputs}x{num_outputs}",
         )
+
 
 class SplitterTests(unittest.TestCase):
     # test various configurations of supply and demand against actual data in factorio
@@ -213,7 +240,13 @@ class SplitterTests(unittest.TestCase):
     def tearDown(self):
         self.solver.pop()
 
-    def runtest_splitter(self, in_supplies: list[float], in_demands: list[float|str], out_supplies: list[float|str], out_demands: list[float]):
+    def runtest_splitter(
+        self,
+        in_supplies: list[float],
+        in_demands: list[float | str],
+        out_supplies: list[float | str],
+        out_demands: list[float],
+    ):
 
         self.assertEqual(2, len(in_supplies))
         self.assertEqual(2, len(in_demands))
@@ -221,14 +254,18 @@ class SplitterTests(unittest.TestCase):
         self.assertEqual(2, len(out_demands))
 
         if common.use_quant_ext_vars:
-            in_supplies = [x*self.denominator for x in in_supplies]
-            out_demands = [x*self.denominator for x in out_demands]
+            in_supplies = [x * self.denominator for x in in_supplies]
+            out_demands = [x * self.denominator for x in out_demands]
 
         for belt, supply in zip(self.balancer22.get_inputs(), in_supplies):
-            self.solver.assert_and_track(belt.supply_var() == supply, f"{belt}_s_eq_{supply}")
+            self.solver.assert_and_track(
+                belt.supply_var() == supply, f"{belt}_s_eq_{supply}"
+            )
 
         for belt, demand in zip(self.balancer22.get_outputs(), out_demands):
-            self.solver.assert_and_track(belt.demand_var() == demand, f"{belt}_d_eq_{demand}")
+            self.solver.assert_and_track(
+                belt.demand_var() == demand, f"{belt}_d_eq_{demand}"
+            )
 
         check_result = self.solver.check()
 
@@ -248,23 +285,23 @@ class SplitterTests(unittest.TestCase):
             self.balancer22.render(test_dbg_name, ColorStrategy.BACKPRESSURE)
 
         for belt, demand in zip(self.balancer22.get_inputs(), in_demands):
-            self.compareVals(float(belt.demand)/self.denominator, demand)
+            self.compareVals(float(belt.demand) / self.denominator, demand)
 
         for belt, supply in zip(self.balancer22.get_outputs(), out_supplies):
-            self.compareVals(float(belt.supply)/self.denominator, supply)
+            self.compareVals(float(belt.supply) / self.denominator, supply)
 
-    def compareVals(self, actual: float, expected: float|str):
+    def compareVals(self, actual: float, expected: float | str):
         if expected == "X":
             return
         elif type(expected) is int or type(expected) is float:
             self.assertEqual(expected, actual)
-        elif expected[:2] == '<=':
+        elif expected[:2] == "<=":
             self.assertLessEqual(actual, float(expected[2:]))
-        elif expected[:1] == '<':
+        elif expected[:1] == "<":
             self.assertLess(actual, float(expected[1:]))
-        elif expected[:2] == '>=':
+        elif expected[:2] == ">=":
             self.assertGreaterEqual(actual, float(expected[2:]))
-        elif expected[:1] == '>':
+        elif expected[:1] == ">":
             self.assertGreater(actual, float(expected[1:]))
         else:
             self.assertTrue(False, msg="value check failed all type/formatting checks")
@@ -272,7 +309,13 @@ class SplitterTests(unittest.TestCase):
     # depreciated--with the way supply is currently handled (generating oversupply when reacting to demand),
     # splitters no longer are totally reversible the way this test checks them.
     # the flow is still reversible, but this test makes supply imperative
-    def runtest_splitter_bothways(self, in_supplies: list[float], in_demands: list[float|str], out_supplies: list[float|str], out_demands: list[float]):
+    def runtest_splitter_bothways(
+        self,
+        in_supplies: list[float],
+        in_demands: list[float | str],
+        out_supplies: list[float | str],
+        out_demands: list[float],
+    ):
         # run a splitter test, both in the intended way, and reversing supply and demand parameters. should produce the same result both times
 
         # normal way
@@ -300,7 +343,10 @@ class SplitterTests(unittest.TestCase):
 
     def test_oversupply(self):
         # total supply > total demand, so both supplies just need to saturate demand
-        self.runtest_splitter([0.75, 0.75], [0.375, 0.375], [">=0.5", ">=0.25"], [0.5, 0.25])
+        self.runtest_splitter(
+            [0.75, 0.75], [0.375, 0.375], [">=0.5", ">=0.25"], [0.5, 0.25]
+        )
+
 
 class BlueprintTests(unittest.TestCase):
 
@@ -328,12 +374,12 @@ class BlueprintTests(unittest.TestCase):
         bp1_entity_numbers = [int(x["entity_number"]) for x in bp_dict_1["entities"]]
         bp1_entity_numbers.sort()
         for i, e_num in enumerate(bp1_entity_numbers):
-            self.assertEqual(e_num, i+1)
+            self.assertEqual(e_num, i + 1)
 
         bp2_entity_numbers = [int(x["entity_number"]) for x in bp_dict_2["entities"]]
         bp2_entity_numbers.sort()
         for i, e_num in enumerate(bp2_entity_numbers):
-            self.assertEqual(e_num, i+1)
+            self.assertEqual(e_num, i + 1)
 
         # nuke entity numbers to remove them from the comparison
         for entity_dict in bp_dict_1["entities"]:
@@ -342,15 +388,21 @@ class BlueprintTests(unittest.TestCase):
         for entity_dict in bp_dict_2["entities"]:
             entity_dict["entity_number"] = None
 
-        bp_dict_1["entities"] = sorted(bp_dict_1["entities"], key=lambda d: (d["position"]["y"], d["position"]["x"]))
-        bp_dict_2["entities"] = sorted(bp_dict_2["entities"], key=lambda d: (d["position"]["y"], d["position"]["x"]))
+        bp_dict_1["entities"] = sorted(
+            bp_dict_1["entities"],
+            key=lambda d: (d["position"]["y"], d["position"]["x"]),
+        )
+        bp_dict_2["entities"] = sorted(
+            bp_dict_2["entities"],
+            key=lambda d: (d["position"]["y"], d["position"]["x"]),
+        )
 
         self.assertEqual(True, common.dicts_eq(bp_dict_1, bp_dict_2))
 
     def test_network_sat_network(self):
         # BalancerNetwork -> SAT network -> blueprint string -> BalancerBlueprint -> BalancerNetwork
         # test equivalency
-        for n in range(2, 4+1):
+        for n in range(2, 4 + 1):
             with self.subTest(n=n):
                 bn = BalancerNetwork_Book.make_NxN(n)
                 bp = BalancerBlueprint.from_network(bn, BPEntity.BLExpress)
@@ -361,20 +413,23 @@ class BlueprintTests(unittest.TestCase):
     def test_transformations(self):
 
         # functions that can be put in an array to sequence transformation actions
-        cw =  lambda bp: bp.rotate(BPEntity.Rotation.CW)
+        cw = lambda bp: bp.rotate(BPEntity.Rotation.CW)
         ccw = lambda bp: bp.rotate(BPEntity.Rotation.CCW)
-        h =   lambda bp: bp.flip(BPEntity.Axis.HORIZONTAL)
-        v =   lambda bp: bp.flip(BPEntity.Axis.VERTICAL)
+        h = lambda bp: bp.flip(BPEntity.Axis.HORIZONTAL)
+        v = lambda bp: bp.flip(BPEntity.Axis.VERTICAL)
 
         # all of these should simplify to the identity transformation
         subtests = [
-            ("cw_360",  [cw] * 4),          # rotate all the way around clockwise
-            ("ccw_360", [ccw] * 4),         # rotate all the way around counterclockwise
-            ("h2",      [h] * 2),           # flip horizontally twice
-            ("v2",      [v] * 2),           # flip vertically twice
-            ("hvhv",    [h, v] * 2),        # flip horizontally, then vertically, then repeat
-            ("vhvh",    [v, h] * 2),        # flip vertically, then horizontally, then repeat
-            ("hv180",   [h, v, cw, cw]),    # flip horizontally, then vertically, then rotate 180 degrees
+            ("cw_360", [cw] * 4),  # rotate all the way around clockwise
+            ("ccw_360", [ccw] * 4),  # rotate all the way around counterclockwise
+            ("h2", [h] * 2),  # flip horizontally twice
+            ("v2", [v] * 2),  # flip vertically twice
+            ("hvhv", [h, v] * 2),  # flip horizontally, then vertically, then repeat
+            ("vhvh", [v, h] * 2),  # flip vertically, then horizontally, then repeat
+            (
+                "hv180",
+                [h, v, cw, cw],
+            ),  # flip horizontally, then vertically, then rotate 180 degrees
         ]
 
         for name, bp_str in Blueprint_Book.blueprint_strs.items():
@@ -389,7 +444,9 @@ class BlueprintTests(unittest.TestCase):
                     for action in actions:
                         action(bp2)
                     if common.debug:
-                        BluePrintRenderer.renderBpToFile(bp2, f"test_transformations_bp_{name}_{subtest_name}")
+                        BluePrintRenderer.renderBpToFile(
+                            bp2, f"test_transformations_bp_{name}_{subtest_name}"
+                        )
                     self.check_bps_eq(bp, bp2)
 
     def test_balancer_gen_scratch(self):
@@ -403,15 +460,15 @@ class BlueprintTests(unittest.TestCase):
 
     def test_balancer_gen_nxn(self):
         max_io_count = 10
-        for n in range(1, max_io_count+1):
+        for n in range(1, max_io_count + 1):
             with self.subTest(n=n):
                 bp = BalancerBlueprint_Book.make_NxN(n)
                 BluePrintRenderer.renderBpToFile(bp, f"{n}_bp")
 
     def test_balancer_gen_nxm(self):
         max_io_count = 10
-        for n in range(1, max_io_count+1):
-            for m in range(1, max_io_count+1):
+        for n in range(1, max_io_count + 1):
+            for m in range(1, max_io_count + 1):
                 with self.subTest(n=n, m=m):
                     bp = BalancerBlueprint_Book.make_NxM(n, m)
                     BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}_bp")
@@ -425,12 +482,14 @@ class BlueprintTests(unittest.TestCase):
         max_height = 26
 
         for bl in BPEntity.belt_levels:
-            for h in range(2, max_height+1, 2):
+            for h in range(2, max_height + 1, 2):
                 with self.subTest(level=bl.name, height=h):
 
                     start = time.time()
-                    
-                    logger.info(f"Making interchange of height {h} with {bl.name} belts")
+
+                    logger.info(
+                        f"Making interchange of height {h} with {bl.name} belts"
+                    )
 
                     sat_bps = []
 
@@ -440,33 +499,50 @@ class BlueprintTests(unittest.TestCase):
                         run_start = time.time()
 
                         sat_bps = interchange.interchange(
-                            w,
-                            h,
-                            underground_length=bl.underground_length
+                            w, h, underground_length=bl.underground_length
                         )
 
-                        td_str = str(datetime.timedelta(seconds=(time.time() - run_start)) // 1000000 * 1000000)
+                        td_str = str(
+                            datetime.timedelta(seconds=(time.time() - run_start))
+                            // 1000000
+                            * 1000000
+                        )
 
                         if len(sat_bps) > 0:
-                            logger.info(f"Found solution for {h}x{w} with {bl.name} belts in {td_str}")
+                            logger.info(
+                                f"Found solution for {h}x{w} with {bl.name} belts in {td_str}"
+                            )
                             break
-                        
-                        logger.info(f"No solutions found for {h}x{w} with {bl.name} belts in {td_str}")
 
-                    self.assertGreater(len(sat_bps), 0, msg=f"No solutions found for {h}x{w} with {bl.name} belts")
+                        logger.info(
+                            f"No solutions found for {h}x{w} with {bl.name} belts in {td_str}"
+                        )
+
+                    self.assertGreater(
+                        len(sat_bps),
+                        0,
+                        msg=f"No solutions found for {h}x{w} with {bl.name} belts",
+                    )
 
                     ichange_name = f"ichange_{h}_{bl.name}"
                     bp_str = blueprint.blueprint_encode(sat_bps[0], level=bl.name)[0]
 
-                    bp_str_fname = str(Path(common.output_folder) / f"{ichange_name}.txt")
+                    bp_str_fname = str(
+                        Path(common.output_folder) / f"{ichange_name}.txt"
+                    )
                     with open(bp_str_fname, "w") as f:
                         f.write(bp_str + "\n")
 
                     bp = BalancerBlueprint.from_bp_str(bp_str)
                     BluePrintRenderer.renderBpToFile(bp, ichange_name)
 
-                    td_str = str(datetime.timedelta(seconds=(time.time() - start)) // 1000000 * 1000000)
+                    td_str = str(
+                        datetime.timedelta(seconds=(time.time() - start))
+                        // 1000000
+                        * 1000000
+                    )
                     logger.info(f"Generated interchange of height {h} in {td_str}")
+
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):
@@ -475,5 +551,6 @@ class BlueprintRendererTests(unittest.TestCase):
             bp = BalancerBlueprint.from_bp_str(bp_str)
             BluePrintRenderer.renderBpToFile(bp, f"{bp_name}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()
