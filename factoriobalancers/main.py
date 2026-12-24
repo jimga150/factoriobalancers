@@ -1,22 +1,21 @@
-import sys
+# import sys
 
 from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BalancerProofs
 from factoriobalancers import common
-from factoriobalancers import BalancerBlueprint
+# from factoriobalancers import BalancerBlueprint
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import ColorStrategy
 
 logger = common.setup_logger(__name__)
 
-# TODO: go through lint log
 # TODO: move blueprint book to text files
 # TODO: make balancer blueprints
 #   TODO: add balancer book balancers to use as cache, and to improve results
 #       TODO: need NxNs marked with NxM_<level>, where <level> is normal, fast, express, or turbo
 #               Store these as txt files with the BP string
 #       TODO: make utility to convert these to rendered blueprints
-#       TODO: group this with the interchange maker under a utilities file 
+#       TODO: group this with the interchange maker under a utilities file
 #   TODO: generate TU balancers
 #   TODO: generate universal NxM balancers by applying universal method to NxM balancers
 # TODO: make redistributors (just TU, no balance necessary)
@@ -32,11 +31,6 @@ logger = common.setup_logger(__name__)
 
 
 def main():
-
-    # bp_str = "0eJyllNtum0AQhl9lNVettCDW8ZFnyFXlXjWRtcDErLSeRbuzjqnld68MdWo3RCnu5QD/N/xzOkJhIzbeEEN+hApD6U3DxhHk8KgJRaGtphJ9ENoGdwlF4bgWwVQYhHsRqMtaFGg5faInWtfexW3dRE4iWbMzjJX4sv7+9Qb2qtsgGu/2pkLxEq0V/KZLhfiG22i1v5Z4FI5sK7ZRe02MWAl2HyHEa40ktLXCUBM5COe7yEXuwjMtsrHmJ1YpSDClowD5jyMEsyVtz+XgtkHIYW88R21BAund+UH/RaLgJMFQhQfI1UneqZyMUj5eKR9GKddXyunpWQISGzbYm+6CdkNxV6CHXL2p8dB4DCFhryk0znNy7jNIaFww/aAc4QB5kqUzCS3kySSdnSRUxmPZv+8c/pVgMjrBDX+A+PCOGBprmNEPsHqSGiZN35EiVei33kWqPrWfdfZ/N6OfNhhIMrsjydgc89FFVrcZrpo4H+Av/qdQNx66HR2ysLzbQjbc3NXdg/dPJVHZiDFUHfeDKVTjd/Dyp92GPEswjDvIr068BKsLtJCD2qgNx43VhJvLiQUJe/Sh39mlmi5Wk8VyuZyv1OTP6chOvwAJ5hl/"
-    bp_str = "0eJyllt2O2jAQhV/FmqtWCqgJ+cOPUdGraoUMmYIl40T2mCVFefcKomzTTdZdzKUTz3fG4zkaX2GnHDZGagJ+hQrt3siGZK2Bw+Zoanc4No4WTit5koQV+7L58ZXthBJ6j8YyoV5Fa1lj6rOskP1ySjF6i1sy9h0PTgkzDjHIaq1adnDCCE2IFaP6IwR7PaJmQikmdePIstrcV7Wj+/JGcySV/I3VEiKQ+1pb4D+vYOVBC3U7FrUNAoezNOSEggi0ON0+9DsWMXQRSF3hBXjcRQ9EFqPI5KHIzShy1b1EgJokSexTvy/arXanHRrg8Vs0XhqD1i7ICG2b2tBih4oggqa2sr+2K1yAL/JsvcwiaIGvlll3S+0dMwlhln7mKoRZ+JlpCDP3M7MQZuZn5iHM1M8sQpgrP7N8ppfSeeb6GWY2z4y/PdOgH0GnTrKNkkRo5nG+U8dTC3lhQ6PnXQSVNLjvf+dz6KmTvOjcm+fUQl6Yv4JT73hhqTezINMMjVMss38rmc5JBHlokMg/yHtqIn8bDRl/4uaDvJSP8v2vRDJ11ieaq6/2fQZvGyNrI6kFDkYejgRzKkFDK/MXPgmaWsNtlu+rk8xJBA2x8iGJoJlWPCQRNOLykcQcNMiu2Rj6EoEkPAEfvTsjUGKHCjjE22JLbjs8FSGCMxrbH7KM02KdFGVZ5us4+ft4Kro/RvqW3w=="
-    print(BalancerBlueprint.BalancerBlueprint.decode_blueprint_str(bp_str))
-    sys.exit(0)
 
     # bp_str = Blueprint().to_bp_str()
     # print(bp_str)
@@ -82,22 +76,22 @@ def main():
     # hopefully this makes a TU 8x8
     balancer44 = BalancerNetwork_Book.make_NxN(4)
     balancer44TU = BalancerNetwork.combine_endtoend(balancer44)
-    balancer88 = BalancerNetwork.combine_sidebyside(balancer44)
-    balancer88TU = BalancerNetwork.combine_endtoend(balancer88)
-    balancer88Uni = BalancerNetwork.make_tap_loop(balancer88, balancer88TU)
+    # balancer88 = BalancerNetwork.combine_sidebyside(balancer44)
+    # balancer88TU = BalancerNetwork.combine_endtoend(balancer88)
+    # balancer88Uni = BalancerNetwork.make_tap_loop(balancer88, balancer88TU)
     balancer = balancer44TU
 
     # balancer44TU = BalancerNetwork_Book.make4x4TU()
     # balancer44 = BalancerNetwork_Book.make4x4()
     # balancer = Balancer.make_tap_loop(balancer44)
 
-    '''
+    """
     I->O TU | reb TU    | Pass
        N    |   N       |   N
        N    |   Y       |   Y
        Y    |   N       |   Y
        Y    |   Y       |   Y
-    '''
+    """
 
     # universal balancers cannot simply be combined to make larger universal balancers
     # you have to make a rebalancer at the net I/O layer
@@ -124,5 +118,5 @@ def main():
     balancer.render("bp", color_strat=ColorStrategy.BACKPRESSURE)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

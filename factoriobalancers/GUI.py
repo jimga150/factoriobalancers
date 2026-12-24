@@ -17,11 +17,14 @@ from factoriobalancers.QtAppInst import app
 
 logger = common.setup_logger(__name__)
 
+
 class BPDrawArea(QtWidgets.QWidget):
     def __init__(self, bp: BalancerBlueprint):
         super().__init__()
         self.bp = bp
-        self.setSizePolicy(QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.MinimumExpanding)
+        self.setSizePolicy(
+            QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.MinimumExpanding
+        )
 
         self.viewer = PhotoViewer(self)
         self.img = BluePrintRenderer.renderToQImage(self.bp)
@@ -93,6 +96,7 @@ class GUI(QtWidgets.QWidget):
     def paintEvent(self, event):
         pass
 
+
 def main():
 
     widget = GUI()
@@ -111,5 +115,5 @@ def main():
     sys.exit(app.exec())
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

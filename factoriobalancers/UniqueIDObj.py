@@ -6,6 +6,7 @@ threadLock = threading.Lock()
 unique_idx = 0x10
 copy_delay = 0
 
+
 class UniqueIDObj:
     def __init__(self):
         self.id = None

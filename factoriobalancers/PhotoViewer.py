@@ -19,17 +19,16 @@ class PhotoViewer(QtWidgets.QGraphicsView):
         self._scene = QtWidgets.QGraphicsScene(self)
         self._photo = QtWidgets.QGraphicsPixmapItem()
         self._photo.setShapeMode(
-            QtWidgets.QGraphicsPixmapItem.ShapeMode.BoundingRectShape)
+            QtWidgets.QGraphicsPixmapItem.ShapeMode.BoundingRectShape
+        )
         self._scene.addItem(self._photo)
         self.setScene(self._scene)
         self.setTransformationAnchor(
-            QtWidgets.QGraphicsView.ViewportAnchor.AnchorUnderMouse)
-        self.setResizeAnchor(
-            QtWidgets.QGraphicsView.ViewportAnchor.AnchorUnderMouse)
-        self.setVerticalScrollBarPolicy(
-            QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setHorizontalScrollBarPolicy(
-            QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            QtWidgets.QGraphicsView.ViewportAnchor.AnchorUnderMouse
+        )
+        self.setResizeAnchor(QtWidgets.QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setBackgroundBrush(QtGui.QBrush(QtGui.QColor(30, 30, 30)))
         self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
 
@@ -47,8 +46,13 @@ class PhotoViewer(QtWidgets.QGraphicsView):
                 self.scale(1 / unity.width(), 1 / unity.height())
                 viewrect = self.viewport().rect()
                 scenerect = self.transform().mapRect(rect)
-                factor = min(viewrect.width() / scenerect.width(),
-                             viewrect.height() / scenerect.height()) * scale
+                factor = (
+                    min(
+                        viewrect.width() / scenerect.width(),
+                        viewrect.height() / scenerect.height(),
+                    )
+                    * scale
+                )
                 self.scale(factor, factor)
                 if not self.zoomPinned():
                     self.centerOn(self._photo)
@@ -65,7 +69,7 @@ class PhotoViewer(QtWidgets.QGraphicsView):
             self._photo.setPixmap(QtGui.QPixmap())
         if not (self.zoomPinned() and self.hasPhoto()):
             self._zoom = 0
-        self.resetView(SCALE_FACTOR ** self._zoom)
+        self.resetView(SCALE_FACTOR**self._zoom)
 
     def zoomLevel(self):
         return self._zoom
@@ -82,7 +86,7 @@ class PhotoViewer(QtWidgets.QGraphicsView):
             self._zoom = zoom
             if self._zoom > 0:
                 if step > 0:
-                    factor = SCALE_FACTOR ** step
+                    factor = SCALE_FACTOR**step
                 else:
                     factor = 1 / SCALE_FACTOR ** abs(step)
                 self.scale(factor, factor)
@@ -128,13 +132,13 @@ class Window(QtWidgets.QWidget):
         self.viewer.coordinatesChanged.connect(self.handleCoords)
         self.labelCoords = QtWidgets.QLabel(self)
         self.labelCoords.setAlignment(
-            QtCore.Qt.AlignmentFlag.AlignRight |
-            QtCore.Qt.AlignmentFlag.AlignCenter)
+            QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignCenter
+        )
         self.buttonOpen = QtWidgets.QPushButton(self)
-        self.buttonOpen.setText('Open Image')
+        self.buttonOpen.setText("Open Image")
         self.buttonOpen.clicked.connect(self.handleOpen)
         self.buttonPin = QtWidgets.QPushButton(self)
-        self.buttonPin.setText('Pin Zoom')
+        self.buttonPin.setText("Pin Zoom")
         self.buttonPin.setCheckable(True)
         self.buttonPin.toggled.connect(self.viewer.setZoomPinned)
         layout = QtWidgets.QGridLayout(self)
@@ -147,29 +151,31 @@ class Window(QtWidgets.QWidget):
 
     def handleCoords(self, point: QtCore.QPoint):
         if not point.isNull():
-            self.labelCoords.setText(f'{point.x()}, {point.y()}')
+            self.labelCoords.setText(f"{point.x()}, {point.y()}")
         else:
             self.labelCoords.clear()
 
     def handleOpen(self):
         if (start := self._path) is None:
             start = QtCore.QStandardPaths.standardLocations(
-                QtCore.QStandardPaths.StandardLocation.PicturesLocation)[0]
-        if path := QtWidgets.QFileDialog.getOpenFileName(
-            self, 'Open Image', start)[0]:
+                QtCore.QStandardPaths.StandardLocation.PicturesLocation
+            )[0]
+        if path := QtWidgets.QFileDialog.getOpenFileName(self, "Open Image", start)[0]:
             self.labelCoords.clear()
             if not (pixmap := QtGui.QPixmap(path)).isNull():
                 self.viewer.setPhoto(pixmap)
                 self._path = path
             else:
-                QtWidgets.QMessageBox.warning(self, 'Error',
-                    f'<br>Could not load image file:<br>'
-                    f'<br><b>{path}</b><br>'
-                    )
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    "Error",
+                    f"<br>Could not load image file:<br>" f"<br><b>{path}</b><br>",
+                )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
+
     app = QtWidgets.QApplication(sys.argv)
     window = Window()
     window.setGeometry(500, 300, 800, 600)

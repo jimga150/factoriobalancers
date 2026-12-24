@@ -1,5 +1,6 @@
 from factoriobalancers.UniqueIDObj import UniqueIDObj
 
+
 class Node(UniqueIDObj):
     def __init__(self):
         super().__init__()

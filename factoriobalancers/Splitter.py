@@ -41,10 +41,10 @@ class Splitter:
 
     def is_output_proxy(self):
         return self.node.is_output
-    
+
     def populate_solver(self, solver: z3.Solver):
         if self.is_input_proxy() or self.is_output_proxy():
-            logger.debug(f"Proxy, skipping...")
+            logger.debug("Proxy, skipping...")
             return
 
         num_inputs = len(self.inputs)
@@ -54,9 +54,11 @@ class Splitter:
         output_demand_vars = [belt.demand_var() for belt in self.outputs]
         total_output_demand_var = z3.Sum(output_demand_vars)
         solver.assert_and_track(
-            z3.Sum(input_demand_vars) == common.z3realMin(total_output_demand_var,
-                                                          num_inputs * Belt.max_belt_val),
-            f"{str(self)}_d_io_eq"
+            z3.Sum(input_demand_vars)
+            == common.z3realMin(
+                total_output_demand_var, num_inputs * Belt.max_belt_val
+            ),
+            f"{str(self)}_d_io_eq",
         )
 
         input_supply_vars = [belt.supply_var() for belt in self.inputs]
@@ -64,9 +66,9 @@ class Splitter:
         total_input_supply_var = z3.Sum(input_supply_vars)
         # removed because supply will now be created to force backpressure
         solver.assert_and_track(
-            common.z3realMin(total_input_supply_var, num_outputs * Belt.max_belt_val) == z3.Sum(
-                output_supply_vars),
-            f"{str(self)}_s_io_eq"
+            common.z3realMin(total_input_supply_var, num_outputs * Belt.max_belt_val)
+            == z3.Sum(output_supply_vars),
+            f"{str(self)}_s_io_eq",
         )
 
         output_pushing_vars = [belt.pushing_var() for belt in self.outputs]
@@ -80,14 +82,20 @@ class Splitter:
         has_priority_input = any([x.dest_priority for x in self.inputs])
 
         no_backpressure = z3.And(
-            z3.If(input_supply_vars[0] == Belt.max_belt_val, input_demand_vars[0] == Belt.max_belt_val,
-                  input_demand_vars[0] > input_virtual_supply_vars[0]),
-            z3.If(input_supply_vars[-1] == Belt.max_belt_val, input_demand_vars[-1] == Belt.max_belt_val,
-                  input_demand_vars[-1] > input_virtual_supply_vars[-1])
+            z3.If(
+                input_supply_vars[0] == Belt.max_belt_val,
+                input_demand_vars[0] == Belt.max_belt_val,
+                input_demand_vars[0] > input_virtual_supply_vars[0],
+            ),
+            z3.If(
+                input_supply_vars[-1] == Belt.max_belt_val,
+                input_demand_vars[-1] == Belt.max_belt_val,
+                input_demand_vars[-1] > input_virtual_supply_vars[-1],
+            ),
         )
 
         if has_priority_input:
-            logger.debug(f"Has priority input")
+            logger.debug("Has priority input")
 
             # overall equation:
             # if total_demand > total_virtual_supply:
@@ -100,14 +108,20 @@ class Splitter:
             priority_belt_demand_var = priority_belt.demand_var()
             priority_belt_supply_var = priority_belt.supply_var()
 
-            solver.assert_and_track(z3.If(
-                total_output_demand_var > total_input_virtual_supply_var,
-                no_backpressure,
-                priority_belt_demand_var == common.z3realMin(total_output_demand_var, priority_belt_supply_var)
-            ), f"{str(self)}_pri_i")
+            solver.assert_and_track(
+                z3.If(
+                    total_output_demand_var > total_input_virtual_supply_var,
+                    no_backpressure,
+                    priority_belt_demand_var
+                    == common.z3realMin(
+                        total_output_demand_var, priority_belt_supply_var
+                    ),
+                ),
+                f"{str(self)}_pri_i",
+            )
 
         else:
-            logger.debug(f"No priority input")
+            logger.debug("No priority input")
 
             # overall equation:
             # if min_virtual_supply * num_enabled_inputs >= total_demand:
@@ -119,25 +133,27 @@ class Splitter:
             # else (no backpressure)
             #   both demands > their supply
 
-            min_virtual_input_supply_var = common.z3realMin(input_virtual_supply_vars[0], input_virtual_supply_vars[-1])
+            min_virtual_input_supply_var = common.z3realMin(
+                input_virtual_supply_vars[0], input_virtual_supply_vars[-1]
+            )
 
             uneven_backpressure = z3.And(
                 input_demand_vars[0] <= input_virtual_supply_vars[0],
                 input_demand_vars[-1] <= input_virtual_supply_vars[-1],
                 input_demand_vars[0] >= min_virtual_input_supply_var,
-                input_demand_vars[-1] >= min_virtual_input_supply_var
+                input_demand_vars[-1] >= min_virtual_input_supply_var,
             )
 
             uneven_backpressure_cond = z3.If(
                 total_input_supply_var >= total_output_demand_var,
                 uneven_backpressure,
-                no_backpressure
+                no_backpressure,
             )
 
             to_add = z3.If(
                 min_virtual_input_supply_var * num_inputs >= total_output_demand_var,
                 input_demand_vars[0] == input_demand_vars[-1],
-                uneven_backpressure_cond
+                uneven_backpressure_cond,
             )
 
             logger.debug(f"to_add: {str(to_add)}")
@@ -152,12 +168,23 @@ class Splitter:
 
         # both supply > their demands
         both_backpressure = z3.And(
-
             # oversupply on both outputs
-            z3.If(output_demand_vars[0] == Belt.max_belt_val, output_supply_vars[0] == Belt.max_belt_val,
-                  z3.And(output_supply_vars[0] > output_demand_vars[0], output_pushing_vars[0] == False)),
-            z3.If(output_demand_vars[-1] == Belt.max_belt_val, output_supply_vars[-1] == Belt.max_belt_val,
-                  z3.And(output_supply_vars[-1] > output_demand_vars[-1], output_pushing_vars[-1] == False))
+            z3.If(
+                output_demand_vars[0] == Belt.max_belt_val,
+                output_supply_vars[0] == Belt.max_belt_val,
+                z3.And(
+                    output_supply_vars[0] > output_demand_vars[0],
+                    output_pushing_vars[0] is False,
+                ),
+            ),
+            z3.If(
+                output_demand_vars[-1] == Belt.max_belt_val,
+                output_supply_vars[-1] == Belt.max_belt_val,
+                z3.And(
+                    output_supply_vars[-1] > output_demand_vars[-1],
+                    output_pushing_vars[-1] is False,
+                ),
+            ),
         )
 
         if has_priority_output:
@@ -179,15 +206,24 @@ class Splitter:
 
             one_or_no_backpressure = z3.If(
                 priority_belt_demand_var < total_input_supply_var,
-                z3.And(priority_belt_supply_var == priority_belt_demand_var, priority_belt_pushing_var == True),
-                z3.And(priority_belt_supply_var == total_input_supply_var, priority_belt_pushing_var == False)
+                z3.And(
+                    priority_belt_supply_var == priority_belt_demand_var,
+                    priority_belt_pushing_var,
+                ),
+                z3.And(
+                    priority_belt_supply_var == total_input_supply_var,
+                    priority_belt_pushing_var is False,
+                ),
             )
 
-            solver.assert_and_track(z3.If(
-                total_input_supply_var > total_output_demand_var,
-                both_backpressure,
-                one_or_no_backpressure
-            ), f"{str(self)}_pri_o")
+            solver.assert_and_track(
+                z3.If(
+                    total_input_supply_var > total_output_demand_var,
+                    both_backpressure,
+                    one_or_no_backpressure,
+                ),
+                f"{str(self)}_pri_o",
+            )
 
         else:
             logger.debug("No priority output")
@@ -201,27 +237,36 @@ class Splitter:
             # else (backpressure necessary from both outputs)
             #   both supply > their demands
 
-            min_output_demand_var = common.z3realMin(output_demand_vars[0], output_demand_vars[-1])
+            min_output_demand_var = common.z3realMin(
+                output_demand_vars[0], output_demand_vars[-1]
+            )
 
             uneven_supply = z3.And(
                 output_supply_vars[0] <= output_demand_vars[0],
                 output_supply_vars[-1] <= output_demand_vars[-1],
                 output_supply_vars[0] >= min_output_demand_var,
                 output_supply_vars[-1] >= min_output_demand_var,
-                output_pushing_vars[0] == (output_demand_vars[0] == min_output_demand_var),
-                output_pushing_vars[-1] == (output_demand_vars[-1] == min_output_demand_var),
+                output_pushing_vars[0]
+                == (output_demand_vars[0] == min_output_demand_var),
+                output_pushing_vars[-1]
+                == (output_demand_vars[-1] == min_output_demand_var),
             )
 
             uneven_supply_cond = z3.If(
                 total_input_supply_var <= total_output_demand_var,
                 uneven_supply,
-                both_backpressure
+                both_backpressure,
             )
 
-            solver.assert_and_track(z3.If(
-                min_output_demand_var * num_outputs >= total_input_supply_var,
-                z3.And(output_supply_vars[0] == output_supply_vars[-1], output_pushing_vars[0] == False,
-                       output_pushing_vars[-1] == False),
-                uneven_supply_cond),
-                f"{str(self)}_nonpri_o"
+            solver.assert_and_track(
+                z3.If(
+                    min_output_demand_var * num_outputs >= total_input_supply_var,
+                    z3.And(
+                        output_supply_vars[0] == output_supply_vars[-1],
+                        output_pushing_vars[0] is False,
+                        output_pushing_vars[-1] is False,
+                    ),
+                    uneven_supply_cond,
+                ),
+                f"{str(self)}_nonpri_o",
             )
