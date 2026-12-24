@@ -7,7 +7,7 @@ from factoriobalancers import common
 logger = common.setup_logger(__name__)
 
 
-major_version_offset_bits = 6*8
+major_version_offset_bits = 6 * 8
 
 
 class Rotation(enum.Enum):
@@ -21,9 +21,11 @@ class Rotation(enum.Enum):
             return self
         return Rotation.CW if self == Rotation.CCW else Rotation.CCW
 
+
 class Axis(enum.Enum):
-    VERTICAL = 0,
+    VERTICAL = (0,)
     HORIZONTAL = 1
+
 
 class Direction(enum.Enum):
     NONE = -1
@@ -44,7 +46,7 @@ class Direction(enum.Enum):
             return Direction.LEFT
         elif self == Direction.LEFT:
             return Direction.RIGHT
-        raise RuntimeError(f'Invalid direction: {self}')
+        raise RuntimeError(f"Invalid direction: {self}")
 
     def turn(self, rot: Rotation) -> Direction:
         if rot == Rotation.NONE:
@@ -57,7 +59,7 @@ class Direction(enum.Enum):
             return Direction.DOWN if rot == Rotation.CW else Direction.UP
         elif self == Direction.LEFT:
             return Direction.UP if rot == Rotation.CW else Direction.DOWN
-        raise RuntimeError(f'Invalid direction: {self}')
+        raise RuntimeError(f"Invalid direction: {self}")
 
     def flip(self, axis: Axis) -> Direction:
         if axis == self.axis:
@@ -66,7 +68,9 @@ class Direction(enum.Enum):
 
     @property
     def axis(self) -> Axis:
-        return Axis.VERTICAL if self in [Direction.UP, Direction.DOWN] else Axis.HORIZONTAL
+        return (
+            Axis.VERTICAL if self in [Direction.UP, Direction.DOWN] else Axis.HORIZONTAL
+        )
 
     def is_perpendicular(self, other: Direction) -> bool:
         return self.axis != other.axis
@@ -74,6 +78,7 @@ class Direction(enum.Enum):
     def to_int(self, version: int) -> int:
         mul = 2 if version >> major_version_offset_bits == 1 else 4
         return int(self.value) * mul
+
 
 class IOType(enum.Enum):
     NONE = -1
@@ -94,6 +99,7 @@ class IOType(enum.Enum):
         if self == IOType.OUTPUT:
             return "output"
         return "none"
+
 
 class Priority(enum.Enum):
     NONE = -1
@@ -132,6 +138,7 @@ class Priority(enum.Enum):
     def __ne__(self, other):
         return not (self == other)
 
+
 class BeltLevel:
     def __init__(self, name: str, underground_length: int):
         self.name = name
@@ -154,12 +161,14 @@ class BeltLevel:
             return ""
         return self.name + "-"
 
+
 BLBelt = BeltLevel("normal", 4)
 BLFast = BeltLevel("fast", 6)
 BLExpress = BeltLevel("express", 8)
 BLTurbo = BeltLevel("turbo", 10)
 
 belt_levels = [BLBelt, BLFast, BLExpress, BLTurbo]
+
 
 class BPEntity:
     entity_keys_to_ensure = {
@@ -257,7 +266,9 @@ class BPEntity:
     def pos(self) -> tuple[int, int]:
         return self.pos_y, self.pos_x
 
-    def to_entity_dict(self, version: int, y_offset: int = 0, x_offset: int = 0) -> dict:
+    def to_entity_dict(
+        self, version: int, y_offset: int = 0, x_offset: int = 0
+    ) -> dict:
 
         if not self.is_real():
             raise ValueError("This BPEntity is not real")
@@ -315,7 +326,6 @@ class BPEntity:
     @empty.deleter
     def empty(self):
         del self._empty
-
 
     def is_belt(self) -> bool:
         if self.empty:
@@ -376,7 +386,7 @@ class BPEntity:
 
         splitter_side = self.get_splitter_side()
 
-        logger.debug(f"has_priority called")
+        logger.debug("has_priority called")
         logger.debug(f"splitter_side: {splitter_side}")
         logger.debug(f"port: {port}")
         logger.debug(f"output_priority: {self.output_priority}")

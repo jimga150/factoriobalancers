@@ -1,4 +1,3 @@
-
 import base64
 import copy
 import json
@@ -15,7 +14,15 @@ from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BluePrintRenderer
 from factoriobalancers import common
 from factorio_sat import belt_balancer, interchange, blueprint
-from factoriobalancers.BPEntity import Axis, BPEntity, Direction, Rotation, IOType, BeltLevel, major_version_offset_bits
+from factoriobalancers.BPEntity import (
+    Axis,
+    BPEntity,
+    Direction,
+    Rotation,
+    IOType,
+    BeltLevel,
+    major_version_offset_bits,
+)
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import Belt
 from factoriobalancers.Node import Node
@@ -24,10 +31,10 @@ logger = common.setup_logger(__name__)
 
 EntityGrid = list[list[BPEntity]]
 
-import factorio_sat.template
 
 class NoSolutionsException(Exception):
     pass
+
 
 class BalancerBlueprint:
 
@@ -69,7 +76,9 @@ class BalancerBlueprint:
         if height % 2:
             raise RuntimeError("Interchange height must be multiple of 2")
 
-        interchange_bp_path = Path("interchanges") / f"ichange_{height}_{beltLevel.name}.txt"
+        interchange_bp_path = (
+            Path("interchanges") / f"ichange_{height}_{beltLevel.name}.txt"
+        )
 
         if not interchange_bp_path.is_file():
             # i /could/ try to generate this on the fly but the largest ones cached already (26 high)
@@ -77,8 +86,10 @@ class BalancerBlueprint:
             # I'd rather not risk something actually trying to make a larger one
             # considering they may not realize what they're in for
             # If you need a larger one, see test_suite.py -> test_interchanges
-            raise RuntimeError(f"No interchange found for height {height} and level {beltLevel.name}"
-                               f" (looking for {str(interchange_bp_path)})")
+            raise RuntimeError(
+                f"No interchange found for height {height} and level {beltLevel.name}"
+                f" (looking for {str(interchange_bp_path)})"
+            )
 
         with open(interchange_bp_path) as f:
             bp_str = f.read()
@@ -89,17 +100,18 @@ class BalancerBlueprint:
 
         return ans
 
-
     @staticmethod
     def from_network(
         network: BalancerNetwork,
         bl: BeltLevel,
         group_inputs: bool = False,
         group_outputs: bool = False,
-        prioritize_grouped_ios: bool = True
+        prioritize_grouped_ios: bool = True,
     ) -> BalancerBlueprint:
 
-        logger.info(f"Making blueprint straight from network: {network.get_num_inputs()}x{network.get_num_outputs()}")
+        logger.info(
+            f"Making blueprint straight from network: {network.get_num_inputs()}x{network.get_num_outputs()}"
+        )
 
         if network.get_num_internal_nodes() > 15:
             raise RuntimeError(f"Too many nodes in network: {len(network.nodes)}")
@@ -122,17 +134,21 @@ class BalancerBlueprint:
         max_width = max_io_cnt * 3
 
         dims_to_try = []
-        for h in range(min_height, max_height+1):
-            for w in range(min_width, max_width+1):
-                if prioritize_grouped_ios and ((not group_inputs) or (not group_outputs)):
+        for h in range(min_height, max_height + 1):
+            for w in range(min_width, max_width + 1):
+                if prioritize_grouped_ios and (
+                    (not group_inputs) or (not group_outputs)
+                ):
                     dims_to_try.append([h, w, True])
                 dims_to_try.append([h, w, False])
 
-        dims_to_try.sort(key=lambda x: (x[0]*x[1], not x[2]))
+        dims_to_try.sort(key=lambda x: (x[0] * x[1], not x[2]))
 
         for test_height, test_width, force_grouped_ios in dims_to_try:
 
-            logger.info(f"Trying grid {test_width}wx{test_height}h, {'' if force_grouped_ios else 'not '}trying grouped I/Os")
+            logger.info(
+                f"Trying grid {test_width}wx{test_height}h, {'' if force_grouped_ios else 'not '}trying grouped I/Os"
+            )
             sat_bps = belt_balancer.belt_balancer(
                 sat_net_str,
                 test_width,
@@ -140,7 +156,7 @@ class BalancerBlueprint:
                 fast=True,
                 ungroup_inputs=(not group_inputs) and (not force_grouped_ios),
                 ungroup_outputs=(not group_outputs) and (not force_grouped_ios),
-                underground_length=bl.underground_length
+                underground_length=bl.underground_length,
             )
 
             if len(sat_bps) == 0:
@@ -152,7 +168,9 @@ class BalancerBlueprint:
         raise NoSolutionsException("No Solutions Found")
 
     @staticmethod
-    def combine_sidebyside(sub_bp: BalancerBlueprint, group_inputs: bool = False) -> BalancerBlueprint:
+    def combine_sidebyside(
+        sub_bp: BalancerBlueprint, group_inputs: bool = False
+    ) -> BalancerBlueprint:
         # align outputs (and optionally inputs) to either top of bottom corner
         # stamp two down, one flipped, so that all outputs (and optionally inputs) are in a row
         # add a prebaked interchange to the outputs, plus splitters and output belts
@@ -185,19 +203,57 @@ class BalancerBlueprint:
                 out_unaligned_y_coords.append(y)
 
         align_params = [
-            (IOType.INPUT, Direction.UP, list(range(bp_network.get_num_inputs())), in_unaligned_y_coords),
-            (IOType.INPUT, Direction.DOWN, list(range(sub_bp.height-1, sub_bp.height-bp_network.get_num_inputs()-1, -1)), in_unaligned_y_coords),
-            (IOType.OUTPUT, Direction.UP, list(range(bp_network.get_num_outputs())), out_unaligned_y_coords),
-            (IOType.OUTPUT, Direction.DOWN, list(range(sub_bp.height-1, sub_bp.height-bp_network.get_num_outputs()-1, -1)), out_unaligned_y_coords),
+            (
+                IOType.INPUT,
+                Direction.UP,
+                list(range(bp_network.get_num_inputs())),
+                in_unaligned_y_coords,
+            ),
+            (
+                IOType.INPUT,
+                Direction.DOWN,
+                list(
+                    range(
+                        sub_bp.height - 1,
+                        sub_bp.height - bp_network.get_num_inputs() - 1,
+                        -1,
+                    )
+                ),
+                in_unaligned_y_coords,
+            ),
+            (
+                IOType.OUTPUT,
+                Direction.UP,
+                list(range(bp_network.get_num_outputs())),
+                out_unaligned_y_coords,
+            ),
+            (
+                IOType.OUTPUT,
+                Direction.DOWN,
+                list(
+                    range(
+                        sub_bp.height - 1,
+                        sub_bp.height - bp_network.get_num_outputs() - 1,
+                        -1,
+                    )
+                ),
+                out_unaligned_y_coords,
+            ),
         ]
 
         align_bps: dict[tuple[IOType, Direction], BalancerBlueprint] = {}
 
         for io_type, align_dir, aligned_y_coords, unaligned_y_coords in align_params:
 
-            logger.debug(f"Making alignment bp: {io_type=}, {align_dir=}, {aligned_y_coords=}, {unaligned_y_coords=}")
+            logger.debug(
+                f"Making alignment bp: {io_type=}, {align_dir=}, {aligned_y_coords=}, {unaligned_y_coords=}"
+            )
 
-            align_name = ("in" if io_type == IOType.INPUT else "out") + "_" + ("top" if align_dir == Direction.UP else "bottom")
+            align_name = (
+                ("in" if io_type == IOType.INPUT else "out")
+                + "_"
+                + ("top" if align_dir == Direction.UP else "bottom")
+            )
 
             if (not group_inputs) and io_type == IOType.INPUT:
                 logger.debug(f"group_inputs set False, skipping {align_name}")
@@ -211,7 +267,9 @@ class BalancerBlueprint:
                     break
 
             if not aligned_unaligned_mismatch:
-                logger.debug(f"aligned_y_coords is the same as unaligned_y_coords. skipping {align_name}")
+                logger.debug(
+                    f"aligned_y_coords is the same as unaligned_y_coords. skipping {align_name}"
+                )
                 align_bps[(io_type, align_dir)] = BalancerBlueprint()
                 continue
 
@@ -222,7 +280,7 @@ class BalancerBlueprint:
                 in_y_coords = aligned_y_coords
                 out_y_coords = unaligned_y_coords
 
-            for w in range(1, max_align_width+1):
+            for w in range(1, max_align_width + 1):
                 logger.info(f"Trying {align_name} alignment spacing of {w}")
                 logger.debug(f"{in_y_coords=}, {out_y_coords=}")
 
@@ -232,17 +290,23 @@ class BalancerBlueprint:
                     w,
                     sub_bp.height,
                     sub_bp.beltlevel.underground_length,
-                    inputs_straight=(io_type == IOType.INPUT)
+                    inputs_straight=(io_type == IOType.INPUT),
                 )
 
                 if len(sat_bps) > 0:
-                    logger.info(f"SBS: {align_name} alignment solution found for width = {w}")
+                    logger.info(
+                        f"SBS: {align_name} alignment solution found for width = {w}"
+                    )
                     break
 
             if len(sat_bps) == 0:
-                raise NoSolutionsException(f"SBS: no {align_name} alignment solution found for width = {w}")
+                raise NoSolutionsException(
+                    f"SBS: no {align_name} alignment solution found for width = {w}"
+                )
 
-            bp_str = blueprint.blueprint_encode(sat_bps[0], level=sub_bp.beltlevel.name)[0]
+            bp_str = blueprint.blueprint_encode(
+                sat_bps[0], level=sub_bp.beltlevel.name
+            )[0]
             bp = BalancerBlueprint.from_bp_str(bp_str)
 
             if common.debug:
@@ -250,8 +314,14 @@ class BalancerBlueprint:
 
             align_bps[(io_type, align_dir)] = bp
 
-        top_align_width = align_bps[(IOType.INPUT, Direction.UP)].width + align_bps[(IOType.OUTPUT, Direction.UP)].width
-        bottom_align_width = align_bps[(IOType.INPUT, Direction.DOWN)].width + align_bps[(IOType.OUTPUT, Direction.DOWN)].width
+        top_align_width = (
+            align_bps[(IOType.INPUT, Direction.UP)].width
+            + align_bps[(IOType.OUTPUT, Direction.UP)].width
+        )
+        bottom_align_width = (
+            align_bps[(IOType.INPUT, Direction.DOWN)].width
+            + align_bps[(IOType.OUTPUT, Direction.DOWN)].width
+        )
 
         logger.debug(f"Top alignment width: {top_align_width}")
         logger.debug(f"Bottom alignment width: {bottom_align_width}")
@@ -265,7 +335,7 @@ class BalancerBlueprint:
 
         in_align_bp = align_bps[(IOType.INPUT, align_dir)]
         out_align_bp = align_bps[(IOType.OUTPUT, align_dir)]
-        
+
         if common.debug:
             BluePrintRenderer.renderBpToFile(in_align_bp, f"{prefix}_in_align_bp")
             BluePrintRenderer.renderBpToFile(out_align_bp, f"{prefix}_out_align_bp")
@@ -299,7 +369,7 @@ class BalancerBlueprint:
 
         new_height = sub_bp.height
         new_width = in_align_bp.width + sub_bp.width + out_align_bp.width
-        
+
         new_entity_grid: EntityGrid = []
         for y in range(new_height):
             new_entity_grid.append([])
@@ -316,7 +386,9 @@ class BalancerBlueprint:
                 else:
                     oabp_y = y + oabp_y_offset
                     if 0 <= oabp_y < out_align_bp.height:
-                        entity = out_align_bp.entity_grid[oabp_y][x - in_align_bp.width - sub_bp.width]
+                        entity = out_align_bp.entity_grid[oabp_y][
+                            x - in_align_bp.width - sub_bp.width
+                        ]
                     else:
                         entity = BPEntity()
 
@@ -333,7 +405,9 @@ class BalancerBlueprint:
         sub_bp_aligned_flipped = copy.deepcopy(sub_bp_aligned).flip(Axis.VERTICAL)
 
         if common.debug:
-            BluePrintRenderer.renderBpToFile(sub_bp_aligned_flipped, f"{prefix}_sub_bp_aligned_flipped")
+            BluePrintRenderer.renderBpToFile(
+                sub_bp_aligned_flipped, f"{prefix}_sub_bp_aligned_flipped"
+            )
 
         if align_dir == Direction.DOWN:
             top_bp = sub_bp_aligned
@@ -346,7 +420,9 @@ class BalancerBlueprint:
             BluePrintRenderer.renderBpToFile(top_bp, f"{prefix}_top_bp")
             BluePrintRenderer.renderBpToFile(bot_bp, f"{prefix}_bot_bp")
 
-        ichange = BalancerBlueprint.get_interchange(bp_network.get_num_outputs()*2, sub_bp_aligned.beltlevel)
+        ichange = BalancerBlueprint.get_interchange(
+            bp_network.get_num_outputs() * 2, sub_bp_aligned.beltlevel
+        )
         splitter = BalancerBlueprint_Book.make_right_splitter(sub_bp_aligned.beltlevel)
         belt = BalancerBlueprint_Book.make_right_belt(sub_bp_aligned.beltlevel)
 
@@ -403,7 +479,9 @@ class BalancerBlueprint:
         return ans
 
     @staticmethod
-    def combine_endtoend(upstream: BalancerBlueprint, downstream: Optional[BalancerBlueprint] = None) -> BalancerBlueprint:
+    def combine_endtoend(
+        upstream: BalancerBlueprint, downstream: Optional[BalancerBlueprint] = None
+    ) -> BalancerBlueprint:
         # connect upstream balancer outputs to downstream balancer inputs
         # assumes upstream balancer outputs, as well as the downstream balancer inputs, are all grouped together
 
@@ -417,14 +495,16 @@ class BalancerBlueprint:
             downstream.rotate_to(Direction.RIGHT)
 
         if common.debug:
-            BluePrintRenderer.renderBpToFile(upstream, f"ce2e_upstream")
-            BluePrintRenderer.renderBpToFile(downstream, f"ce2e_downstream")
+            BluePrintRenderer.renderBpToFile(upstream, "ce2e_upstream")
+            BluePrintRenderer.renderBpToFile(downstream, "ce2e_downstream")
 
         u_net, u_map = upstream.get_network()
         d_net, d_map = downstream.get_network()
 
-        logger.info(f"Combining end to end: {u_net.get_num_inputs()}x{u_net.get_num_outputs()}->"
-                    f"{d_net.get_num_inputs()}x{d_net.get_num_outputs()}")
+        logger.info(
+            f"Combining end to end: {u_net.get_num_inputs()}x{u_net.get_num_outputs()}->"
+            f"{d_net.get_num_inputs()}x{d_net.get_num_outputs()}"
+        )
 
         if common.debug:
             u_net.render("u_net")
@@ -436,7 +516,10 @@ class BalancerBlueprint:
                 entity = bp.entity_grid[y][x_coord]
                 if entity.empty:
                     continue
-                if not (entity.is_input(bp.width, bp.height) or entity.is_output(bp.width, bp.height)) :
+                if not (
+                    entity.is_input(bp.width, bp.height)
+                    or entity.is_output(bp.width, bp.height)
+                ):
                     continue
                 min_y = y
                 break
@@ -446,7 +529,10 @@ class BalancerBlueprint:
                 entity = bp.entity_grid[y][x_coord]
                 if entity.empty:
                     continue
-                if not (entity.is_input(bp.width, bp.height) or entity.is_output(bp.width, bp.height)):
+                if not (
+                    entity.is_input(bp.width, bp.height)
+                    or entity.is_output(bp.width, bp.height)
+                ):
                     continue
                 max_y = y
                 break
@@ -457,18 +543,19 @@ class BalancerBlueprint:
         u_out_min_y, u_out_max_y = get_io_range(upstream, -1)
         output_span = u_out_max_y - u_out_min_y + 1
         if output_span != u_net.get_num_outputs():
-            raise RuntimeError(f"SBS: Outputs of upstream blueprint span {output_span} tiles, "
-                               f"expected {u_net.get_num_outputs()} (use group_outputs)")
+            raise RuntimeError(
+                f"SBS: Outputs of upstream blueprint span {output_span} tiles, "
+                f"expected {u_net.get_num_outputs()} (use group_outputs)"
+            )
 
         # check if downstream has inputs grouped
         d_in_min_y, d_in_max_y = get_io_range(downstream, 0)
         input_span = d_in_max_y - d_in_min_y + 1
         if input_span != d_net.get_num_inputs():
-            raise RuntimeError(f"E2E: Inputs of downstream blueprint span {input_span} tiles, "
-                               f"expected {d_net.get_num_inputs()} (use group_inputs)")
-
-        upstream_is_1x1 = u_net.get_num_inputs() == u_net.get_num_outputs() == 1
-        downstream_is_1x1 = d_net.get_num_inputs() == d_net.get_num_outputs() == 1
+            raise RuntimeError(
+                f"E2E: Inputs of downstream blueprint span {input_span} tiles, "
+                f"expected {d_net.get_num_inputs()} (use group_inputs)"
+            )
 
         # find Y offset between upstream and downstream IO tops
 
@@ -527,7 +614,9 @@ class BalancerBlueprint:
             wider_balancer.trim_to_network(w_net)
 
         # place in new entity grid
-        new_height = max(upstream.height, downstream.height) + max(upstream_y_offset, downstream_y_offset)
+        new_height = max(upstream.height, downstream.height) + max(
+            upstream_y_offset, downstream_y_offset
+        )
         new_width = upstream.width + downstream.width
 
         new_entity_grid: EntityGrid = []
@@ -538,16 +627,20 @@ class BalancerBlueprint:
 
         for y in range(upstream.height):
             for x in range(upstream.width):
-                new_entity_grid[y + upstream_y_offset][x + upstream_x_offset] = upstream.entity_grid[y][x]
+                new_entity_grid[y + upstream_y_offset][x + upstream_x_offset] = (
+                    upstream.entity_grid[y][x]
+                )
 
         for y in range(downstream.height):
             for x in range(downstream.width):
-                new_entity_grid[y + downstream_y_offset][x + downstream_x_offset] = downstream.entity_grid[y][x]
+                new_entity_grid[y + downstream_y_offset][x + downstream_x_offset] = (
+                    downstream.entity_grid[y][x]
+                )
 
         # make BP
         ans = BalancerBlueprint.from_entity_grid(new_entity_grid)
 
-        partial_bp_name = f"e2e_soln"
+        partial_bp_name = "e2e_soln"
         logger.debug(f"E2E: ans BP str rendering to {partial_bp_name}")
         if common.debug:
             BluePrintRenderer.renderBpToFile(ans, partial_bp_name)
@@ -598,7 +691,7 @@ class BalancerBlueprint:
                     rot_graph += " "
                 rot_graph += "|"
             rot_graph += "\n"
-            rot_graph += "-"*(self.width*2 + 1)
+            rot_graph += "-" * (self.width * 2 + 1)
             rot_graph += "\n"
 
         return dir_graph + "\n" + rot_graph + "\n"
@@ -606,40 +699,52 @@ class BalancerBlueprint:
     @staticmethod
     def decode_blueprint_str(string: str):
         leading_version_byte = string[0]
-        if leading_version_byte != '0':
-            raise RuntimeError('Invalid blueprint string.')
+        if leading_version_byte != "0":
+            raise RuntimeError("Invalid blueprint string.")
         string = string[1:]
         compressed = base64.b64decode(string)
         raw_bytes = zlib.decompress(compressed)
         data = json.loads(raw_bytes)["blueprint"]
 
         # sort entities by number so that list comparison works
-        data["entities"].sort(key=lambda x: (float(x["position"]["y"]), float(x["position"]["x"])))
+        data["entities"].sort(
+            key=lambda x: (float(x["position"]["y"]), float(x["position"]["x"]))
+        )
 
         logger.debug(type(data))
-        logger.debug(json.dumps(data, sort_keys=True, indent=4, ))
-        logger.debug(f"Version: {hex(data["version"])} (major: {int(data["version"]) >> major_version_offset_bits})")
+        logger.debug(
+            json.dumps(
+                data,
+                sort_keys=True,
+                indent=4,
+            )
+        )
+        logger.debug(
+            f"Version: {hex(data["version"])} (major: {int(data["version"]) >> major_version_offset_bits})"
+        )
 
         return data
 
-    def get_coord_in_direction(self, x: int | float, y: int | float, direction: Direction) -> tuple[int | float, int | float]:
+    def get_coord_in_direction(
+        self, x: int | float, y: int | float, direction: Direction
+    ) -> tuple[int | float, int | float]:
         if direction == Direction.UP:
             if y == 0:
                 raise ValueError
             return x, y - 1
         if direction == Direction.DOWN:
-            if y == self.height-1:
+            if y == self.height - 1:
                 raise ValueError
             return x, y + 1
         if direction == Direction.RIGHT:
-            if x == self.width-1:
+            if x == self.width - 1:
                 raise ValueError
             return x + 1, y
         if direction == Direction.LEFT:
             if x == 0:
                 raise ValueError
             return x - 1, y
-        raise RuntimeError('Invalid direction')
+        raise RuntimeError("Invalid direction")
 
     def parse_bp_dict(self, blueprint: dict):
 
@@ -714,13 +819,13 @@ class BalancerBlueprint:
 
         self.enumerate()
 
-#  ROFL:ROFL:ROFL:ROFL
-#          _^___
-#  L    __/   [] \
-# LOL===__        \
-#  L      \________]
-#          I   I
-#         --------/
+    #  ROFL:ROFL:ROFL:ROFL
+    #          _^___
+    #  L    __/   [] \
+    # LOL===__        \
+    #  L      \________]
+    #          I   I
+    #         --------/
 
     def to_bp_dict(self) -> dict:
         bp_dict = {
@@ -738,39 +843,53 @@ class BalancerBlueprint:
             for x in range(self.width):
                 bp_entity = self.entity_grid[y][x]
                 if bp_entity.is_real():
-                    bp_dict["entities"].append(bp_entity.to_entity_dict(
-                        self.version, math.floor(self.min_y), math.floor(self.min_x)
-                    ))
+                    bp_dict["entities"].append(
+                        bp_entity.to_entity_dict(
+                            self.version, math.floor(self.min_y), math.floor(self.min_x)
+                        )
+                    )
 
         return {"blueprint": bp_dict}
 
     def to_bp_str(self) -> str:
         data = self.to_bp_dict()
-        raw_bytes = json.dumps(data).encode('utf-8')
+        raw_bytes = json.dumps(data).encode("utf-8")
         logger.debug("Returning bp str:")
-        logger.debug(json.dumps(data, sort_keys=True, indent=4, ))
+        logger.debug(
+            json.dumps(
+                data,
+                sort_keys=True,
+                indent=4,
+            )
+        )
         compressed = zlib.compress(raw_bytes, level=9)
-        string = base64.b64encode(compressed).decode('utf-8')
-        return '0' + string
+        string = base64.b64encode(compressed).decode("utf-8")
+        return "0" + string
 
     def entites_as_flat_list(self) -> list[BPEntity]:
         return list(chain.from_iterable(self.entity_grid))
 
     def prove_regular(self):
         net, _ = self.get_network()
-        
+
         if not BalancerProofs.partially_input_balanced_proof(net):
-            raise RuntimeError("Balancer Blueprint is not even partially input balanced")
-        
+            raise RuntimeError(
+                "Balancer Blueprint is not even partially input balanced"
+            )
+
         if not BalancerProofs.partially_output_balanced_proof(net):
-            raise RuntimeError("Balancer Blueprint is not even partially output balanced")
-        
+            raise RuntimeError(
+                "Balancer Blueprint is not even partially output balanced"
+            )
+
         if not BalancerProofs.partially_tu_proof(net):
             raise RuntimeError("Balancer Blueprint is not even partially TU")
 
-    def get_network(self, optimize: bool = False) -> tuple[BalancerNetwork, dict[BPEntity, Belt | Node]]:
+    def get_network(
+        self, optimize: bool = False
+    ) -> tuple[BalancerNetwork, dict[BPEntity, Belt | Node]]:
 
-        logger.debug(f"get_network called")
+        logger.debug("get_network called")
 
         for entity in self.entites_as_flat_list():
             if not entity.is_splitter():
@@ -780,10 +899,10 @@ class BalancerBlueprint:
                 raise RuntimeError(f"Splitter cap of splitter {entity} is empty")
 
         if self.network is not None:
-            logger.debug(f"returning existing network and mapping")
+            logger.debug("returning existing network and mapping")
             return self.network, self.net_mapping
 
-        logger.debug(f"making new network and mapping")
+        logger.debug("making new network and mapping")
 
         self.net_mapping: dict[BPEntity, Belt | Node] = {}
 
@@ -812,9 +931,15 @@ class BalancerBlueprint:
             for reverse in [True, False]:
                 for use_head in [True, False]:
                     # use_head: True when using true splitter entity, false when using splitter cap (nearly empty entity next to it)
-                    start_entity = splitter_entity if use_head else splitter_entity.splitter_sibling
+                    start_entity = (
+                        splitter_entity
+                        if use_head
+                        else splitter_entity.splitter_sibling
+                    )
                     curr_entity = start_entity
-                    logger.debug(f"Seeking from {splitter_entity} ({reverse=}, {use_head=}) (start_entity={start_entity})")
+                    logger.debug(
+                        f"Seeking from {splitter_entity} ({reverse=}, {use_head=}) (start_entity={start_entity})"
+                    )
                     other_node = None
                     other_node_splitter_cap = False
                     belts_visited = []
@@ -835,9 +960,15 @@ class BalancerBlueprint:
                                 io_nodes.append(other_node)
                                 self.net_mapping[last_entity] = other_node
                                 belts_visited.remove(last_entity)
-                                logger.debug(f"net_mapping[{last_entity}] = {other_node}")
+                                logger.debug(
+                                    f"net_mapping[{last_entity}] = {other_node}"
+                                )
                                 connector_str = " <- " if reverse else " -> "
-                                logger.debug(str(splitter_entity) + connector_str + f"I/O node @ ({last_entity.pos})")
+                                logger.debug(
+                                    str(splitter_entity)
+                                    + connector_str
+                                    + f"I/O node @ ({last_entity.pos})"
+                                )
                             else:
                                 # splitter with nothing connecting to it is not an I/O
                                 pass
@@ -846,11 +977,17 @@ class BalancerBlueprint:
                             # found dest node
                             other_node = internal_nodes[curr_entity]
                             connector_str = " <- " if reverse else " -> "
-                            logger.debug(str(splitter_entity) + connector_str + str(curr_entity))
+                            logger.debug(
+                                str(splitter_entity) + connector_str + str(curr_entity)
+                            )
                             break
-                        elif not curr_entity.is_underground() and not curr_entity.is_belt():
+                        elif (
+                            not curr_entity.is_underground()
+                            and not curr_entity.is_belt()
+                        ):
                             raise RuntimeError(
-                                "Belt in balancer faces an entity that is not a splitter, belt, or underground.")
+                                "Belt in balancer faces an entity that is not a splitter, belt, or underground."
+                            )
                         else:
                             # visited belt/underground, track it
                             belts_visited.append(curr_entity)
@@ -865,11 +1002,17 @@ class BalancerBlueprint:
 
                     # remember if the belt connects to the other entity at a splitter cap,
                     # and use that to fetch its relevant priority
-                    curr_entity_connect = curr_entity.splitter_sibling if other_node_splitter_cap else curr_entity
+                    curr_entity_connect = (
+                        curr_entity.splitter_sibling
+                        if other_node_splitter_cap
+                        else curr_entity
+                    )
                     logger.debug(f"\t{curr_entity_connect=}")
 
                     if reverse:
-                        source_priority = curr_entity_connect.has_priority(IOType.OUTPUT)
+                        source_priority = curr_entity_connect.has_priority(
+                            IOType.OUTPUT
+                        )
                         dest_priority = start_entity.has_priority(IOType.INPUT)
                     else:
                         source_priority = start_entity.has_priority(IOType.OUTPUT)
@@ -884,14 +1027,24 @@ class BalancerBlueprint:
                         # so two belts between the same two splitters will still both be added this way
                         if reverse:
                             # seeking backwards, so starting node was actually dest
-                            belt_key = (curr_entity_connect.pos_x, curr_entity_connect.pos_y, start_entity.pos_x, start_entity.pos_y)
+                            belt_key = (
+                                curr_entity_connect.pos_x,
+                                curr_entity_connect.pos_y,
+                                start_entity.pos_x,
+                                start_entity.pos_y,
+                            )
                         else:
-                            belt_key = (start_entity.pos_x, start_entity.pos_y, curr_entity_connect.pos_x, curr_entity_connect.pos_y)
+                            belt_key = (
+                                start_entity.pos_x,
+                                start_entity.pos_y,
+                                curr_entity_connect.pos_x,
+                                curr_entity_connect.pos_y,
+                            )
 
                         logger.debug(f"Checking {belt_key}")
 
                         if belt_key in belts_made:
-                            logger.debug(f"Belt already made")
+                            logger.debug("Belt already made")
                             continue
 
                         belts_made.append(belt_key)
@@ -915,19 +1068,24 @@ class BalancerBlueprint:
             # no splitters
             # TODO make actual mapping of nets using belts in BP
             # for now, just assume its a 1x1
-            logger.debug(f"No internal nodes found")
+            logger.debug("No internal nodes found")
             self.network = BalancerNetwork_Book.make_NxN(1)
             self.net_mapping = {}
 
         self.network.postprocess_nodes(optimize)
         return self.network, self.net_mapping
 
-    def find_connected_entity(self, from_entity: BPEntity, reverse: bool = False) -> BPEntity:
-        logger.debug(f"find_connected_entity called (from_entity={str(from_entity)}, {reverse=})")
+    def find_connected_entity(
+        self, from_entity: BPEntity, reverse: bool = False
+    ) -> BPEntity:
+        logger.debug(
+            f"find_connected_entity called (from_entity={str(from_entity)}, {reverse=})"
+        )
         y, x = from_entity.pos
-        if (from_entity.is_underground() and
-                ((from_entity.type == IOType.OUTPUT and reverse) or
-                 (from_entity.type == IOType.INPUT and not reverse))):
+        if from_entity.is_underground() and (
+            (from_entity.type == IOType.OUTPUT and reverse)
+            or (from_entity.type == IOType.INPUT and not reverse)
+        ):
             # find the location of the corresponding underground
             candidate_x = x
             candidate_y = y
@@ -935,15 +1093,22 @@ class BalancerBlueprint:
             dist_from_start = 0
             while True:
                 try:
-                    dir_to_try = from_entity.direction.reverse if reverse else from_entity.direction
-                    candidate_x, candidate_y = self.get_coord_in_direction(candidate_x, candidate_y,
-                                                                           dir_to_try)
+                    dir_to_try = (
+                        from_entity.direction.reverse
+                        if reverse
+                        else from_entity.direction
+                    )
+                    candidate_x, candidate_y = self.get_coord_in_direction(
+                        candidate_x, candidate_y, dir_to_try
+                    )
                     dist_from_start += 1
                     if dist_from_start > from_entity.get_underground_len() + 1:
                         raise ValueError
                 except ValueError:
                     # out of bounds (or out of range), no partner
-                    raise RuntimeError(f"Underground in balancer ({str(from_entity)}) has no corresponding underground")
+                    raise RuntimeError(
+                        f"Underground in balancer ({str(from_entity)}) has no corresponding underground"
+                    )
 
                 candidate_entity = self.entity_grid[candidate_y][candidate_x]
 
@@ -954,11 +1119,13 @@ class BalancerBlueprint:
 
                 if candidate_entity.direction.reverse == from_entity.direction:
                     raise RuntimeError(
-                        f"Underground in balancer ({str(from_entity)}) has broken link--sees underground flowing in opposite direction")
+                        f"Underground in balancer ({str(from_entity)}) has broken link--sees underground flowing in opposite direction"
+                    )
 
                 if candidate_entity.opening_dir() == from_entity.opening_dir():
                     raise RuntimeError(
-                        f"Underground in balancer ({str(from_entity)}) has broken link--sees underground opening in the same direction")
+                        f"Underground in balancer ({str(from_entity)}) has broken link--sees underground opening in the same direction"
+                    )
 
                 # found corresponding underground. exit
                 x1 = candidate_x
@@ -969,14 +1136,16 @@ class BalancerBlueprint:
             dirs_to_try = [
                 from_entity.direction.reverse,
                 from_entity.direction.turn(Rotation.CW),
-                from_entity.direction.turn(Rotation.CCW)
+                from_entity.direction.turn(Rotation.CCW),
             ]
 
-            if from_entity.is_underground() or from_entity.is_splitter() or from_entity.is_splitter_cap():
+            if (
+                from_entity.is_underground()
+                or from_entity.is_splitter()
+                or from_entity.is_splitter_cap()
+            ):
                 # underground entrance or splitter, only relevant direction is backwards
-                dirs_to_try = [
-                    from_entity.direction.reverse
-                ]
+                dirs_to_try = [from_entity.direction.reverse]
 
             entities_pointing_here = []
             debug_str = f"\t({x}, {y}) <- "
@@ -992,8 +1161,10 @@ class BalancerBlueprint:
                 if candidate_entity.empty:
                     continue
 
-                if (candidate_entity.direction == dir_to_try.reverse and
-                        not (candidate_entity.is_underground() and candidate_entity.type == IOType.INPUT)):
+                if candidate_entity.direction == dir_to_try.reverse and not (
+                    candidate_entity.is_underground()
+                    and candidate_entity.type == IOType.INPUT
+                ):
                     # this entity is pointing to from_entity (excluding undergrounds closing to this direction)
                     debug_str += f"({x1}, {y1})"
                     entities_pointing_here.append(candidate_entity)
@@ -1011,9 +1182,11 @@ class BalancerBlueprint:
             eph_str = "; ".join([str(x) for x in entities_pointing_here])
 
             # more than one entity points here, meaning lane shenanigans will be happening
-            raise RuntimeError(f"Lane balancing techniques are being used for this balancer, "
-                               f"which is currently unsupported. "
-                               f"{eph_str}")
+            raise RuntimeError(
+                f"Lane balancing techniques are being used for this balancer, "
+                f"which is currently unsupported. "
+                f"{eph_str}"
+            )
 
         else:
             # not looking for an underground pair, just find next belt
@@ -1027,9 +1200,13 @@ class BalancerBlueprint:
 
         candidate_entity = self.entity_grid[y1][x1]
 
-        if (candidate_entity.is_splitter() or candidate_entity.is_splitter_cap()) and candidate_entity.direction != from_entity.direction:
+        if (
+            candidate_entity.is_splitter() or candidate_entity.is_splitter_cap()
+        ) and candidate_entity.direction != from_entity.direction:
             if from_entity.is_underground() or from_entity.is_belt():
-                raise RuntimeError(f"{str(from_entity)} points to the side of a splitter at {str(candidate_entity)}")
+                raise RuntimeError(
+                    f"{str(from_entity)} points to the side of a splitter at {str(candidate_entity)}"
+                )
 
             # else, assumed to be splitter. return empty entity, which will be interpreted as "connects to nothing"
             return BPEntity()
@@ -1070,7 +1247,9 @@ class BalancerBlueprint:
                     ss_y -= 1
 
                 if ss_x < 0 or ss_y < 0:
-                    raise RuntimeError(f"entity {entity} (hasnt been enumerated yet, its actually at ({x=}, {y=})) can't have splitter sibling since it would be out of bounds")
+                    raise RuntimeError(
+                        f"entity {entity} (hasnt been enumerated yet, its actually at ({x=}, {y=})) can't have splitter sibling since it would be out of bounds"
+                    )
 
                 ss_entity = copy.deepcopy(entity)
 
@@ -1155,7 +1334,9 @@ class BalancerBlueprint:
                 if entity.empty:
                     continue
 
-                if self.orientation is None and entity.is_output(self.width, self.height):
+                if self.orientation is None and entity.is_output(
+                    self.width, self.height
+                ):
                     self.orientation = entity.direction
 
                 bl = entity.level
@@ -1187,7 +1368,9 @@ class BalancerBlueprint:
                         if candidate_entity.opening_dir() != b_dir:
                             # closed end, ignore
                             raise ValueError
-                    connected_from_behind = (not candidate_entity.empty) and candidate_entity.direction == b_dir
+                    connected_from_behind = (
+                        not candidate_entity.empty
+                    ) and candidate_entity.direction == b_dir
                 except ValueError:
                     pass
                 except AttributeError:
@@ -1208,7 +1391,9 @@ class BalancerBlueprint:
                         if candidate_entity.opening_dir() != dir_cw:
                             # closed end, ignore
                             raise ValueError
-                    connected_from_left = (not candidate_entity.empty) and candidate_entity.direction == dir_cw
+                    connected_from_left = (
+                        not candidate_entity.empty
+                    ) and candidate_entity.direction == dir_cw
                 except ValueError:
                     pass
                 except AttributeError:
@@ -1222,7 +1407,9 @@ class BalancerBlueprint:
                         if candidate_entity.opening_dir() != dir_ccw:
                             # closed end, ignore
                             raise ValueError
-                    connected_from_right = (not candidate_entity.empty) and candidate_entity.direction == dir_ccw
+                    connected_from_right = (
+                        not candidate_entity.empty
+                    ) and candidate_entity.direction == dir_ccw
                 except ValueError:
                     pass
                 except AttributeError:
@@ -1250,8 +1437,8 @@ class BalancerBlueprint:
 
                 entity = self.entity_grid[y][x]
 
-                new_y = self.height-y-1 if axis == Axis.VERTICAL else y
-                new_x = self.width-x-1 if axis == Axis.HORIZONTAL else x
+                new_y = self.height - y - 1 if axis == Axis.VERTICAL else y
+                new_x = self.width - x - 1 if axis == Axis.HORIZONTAL else x
 
                 # account for spliiters and caps: if their spatial order is being reversed in all this,
                 # we need to flip it back again
@@ -1266,7 +1453,7 @@ class BalancerBlueprint:
                     new_y += offset
                 elif axis == Axis.HORIZONTAL and entity.direction.axis == Axis.VERTICAL:
                     new_x += offset
-                
+
                 entity.bend = entity.bend.reverse
                 entity.direction = entity.direction.flip(axis)
 
@@ -1292,14 +1479,17 @@ class BalancerBlueprint:
                 if not entity.is_splitter():
                     continue
                 # swap splitter heads with phantoms, in specific situations
-                if (rot == Rotation.CW and entity.direction.axis == Axis.HORIZONTAL) or \
-                        (rot == Rotation.CCW and entity.direction.axis == Axis.VERTICAL):
+                if (
+                    rot == Rotation.CW and entity.direction.axis == Axis.HORIZONTAL
+                ) or (rot == Rotation.CCW and entity.direction.axis == Axis.VERTICAL):
                     ss_y, ss_x = entity.splitter_sibling.pos
                     self.entity_grid[ss_y][ss_x] = entity
                     self.entity_grid[y][x] = entity.splitter_sibling
-                    logger.debug(f"Swapped splitter head/phantom: "
-                                 f"Head is {self.entity_grid[ss_y][ss_x]} now @ {ss_x}, {ss_y}; "
-                                 f"Phantom is {self.entity_grid[y][x]} now @ {x}, {y}")
+                    logger.debug(
+                        f"Swapped splitter head/phantom: "
+                        f"Head is {self.entity_grid[ss_y][ss_x]} now @ {ss_x}, {ss_y}; "
+                        f"Phantom is {self.entity_grid[y][x]} now @ {x}, {y}"
+                    )
 
         for y in range(self.height):
             for x in range(self.width):
@@ -1317,9 +1507,9 @@ class BalancerBlueprint:
                     continue
 
                 if rot == Rotation.CCW:
-                    new_entity_grid[self.width-x-1][y] = entity
+                    new_entity_grid[self.width - x - 1][y] = entity
                 else:
-                    new_entity_grid[x][self.height-y-1] = entity
+                    new_entity_grid[x][self.height - y - 1] = entity
 
         self.entity_grid = new_entity_grid
         self.enumerate()
@@ -1327,9 +1517,11 @@ class BalancerBlueprint:
     def rotate_to(self, direction: Direction):
 
         if self.orientation is None:
-            raise RuntimeError("Can't rotate this blueprint to an absolute orientation " \
-            "because it has no known orientation to begin with. " \
-            "Orientation is obtained by finding belts pointing to an edge.")
+            raise RuntimeError(
+                "Can't rotate this blueprint to an absolute orientation "
+                "because it has no known orientation to begin with. "
+                "Orientation is obtained by finding belts pointing to an edge."
+            )
 
         test_dir = self.orientation
         num_cw_turns = 0
@@ -1369,7 +1561,7 @@ class BalancerBlueprint:
         #   a. check if all tiles on bottom row are empty
         bot_row_empty = True
         for x in range(self.width):
-            if not self.entity_grid[self.height-1][x].empty:
+            if not self.entity_grid[self.height - 1][x].empty:
                 bot_row_empty = False
                 break
 
@@ -1389,14 +1581,13 @@ class BalancerBlueprint:
                     if entity.is_belt():
                         dummy_belt = entity
                         break
-            self.entity_grid[self.height-1][self.width // 2] = dummy_belt
+            self.entity_grid[self.height - 1][self.width // 2] = dummy_belt
 
             # no need to fully enumerate, save a bit of time
 
-
         # 2. find bottommost input
         bot_inp_y = None
-        for y in range(self.height-1, -1, -1):
+        for y in range(self.height - 1, -1, -1):
             # bottom to top
             entity = self.entity_grid[y][0]
             if entity.is_input(self.width, self.height):
@@ -1407,7 +1598,7 @@ class BalancerBlueprint:
 
         #   a. check if all tiles on input column below the input are empty
         below_input_empty = True
-        for y in range(bot_inp_y+1, self.height):
+        for y in range(bot_inp_y + 1, self.height):
             if not self.entity_grid[y][0].empty:
                 below_input_empty = False
                 break
@@ -1415,7 +1606,9 @@ class BalancerBlueprint:
         #   b. if not, add a new column before the input, and extend all inputs to the new column
         if not below_input_empty:
             for y in range(self.height):
-                input_was_here = self.entity_grid[y][0].is_input(self.width, self.height)
+                input_was_here = self.entity_grid[y][0].is_input(
+                    self.width, self.height
+                )
                 self.entity_grid[y].insert(0, BPEntity())
                 if input_was_here:
                     self.entity_grid[y][0] = self.entity_grid[y][1]
@@ -1423,12 +1616,12 @@ class BalancerBlueprint:
             self.enumerate()
 
         # 4. find bottommost output
-        bot_out_x = self.width-1
+        bot_out_x = self.width - 1
         bot_out_y = None
         for y in range(self.height - 1, -1, -1):
             # bottom to top
-            logger.info(f"checking entity at ({self.width-1}, {y})")
-            entity = self.entity_grid[y][self.width-1]
+            logger.info(f"checking entity at ({self.width - 1}, {y})")
+            entity = self.entity_grid[y][self.width - 1]
             if entity.is_output(self.width, self.height):
                 bot_out_y = y
                 break
@@ -1437,18 +1630,20 @@ class BalancerBlueprint:
 
         #   a. check if all tiles on output column below the output are empty
         below_output_empty = True
-        for y in range(bot_out_y+1, self.height):
-            if not self.entity_grid[y][self.width-1].empty:
+        for y in range(bot_out_y + 1, self.height):
+            if not self.entity_grid[y][self.width - 1].empty:
                 below_output_empty = False
                 break
 
         #   b. if not, add a new column after the output, and extend all outputs to the new column (update bottommost output ref)
         if not below_output_empty:
             for y in range(self.height):
-                output_was_here = self.entity_grid[y][self.width-1].is_output(self.width, self.height)
+                output_was_here = self.entity_grid[y][self.width - 1].is_output(
+                    self.width, self.height
+                )
                 self.entity_grid[y].append(BPEntity())
                 if output_was_here:
-                    self.entity_grid[y][-1] = self.entity_grid[y][self.width-1]
+                    self.entity_grid[y][-1] = self.entity_grid[y][self.width - 1]
 
             self.enumerate()
             bot_out_x += 1
@@ -1460,27 +1655,31 @@ class BalancerBlueprint:
         # 7. add belts to complete loopback path
 
         #   a. south to (one before) bottom
-        for y in range(bot_out_y+1, self.height-1):
-            self.entity_grid[y][self.width-1] = bot_out
+        for y in range(bot_out_y + 1, self.height - 1):
+            self.entity_grid[y][self.width - 1] = bot_out
 
         #   b. west to (one before) input column
         reverse_belt = copy.deepcopy(bot_out)
         reverse_belt.direction = Direction.LEFT
 
         for x in range(1, self.width):
-            self.entity_grid[self.height-1][x] = reverse_belt
+            self.entity_grid[self.height - 1][x] = reverse_belt
 
         up_belt = copy.deepcopy(bot_out)
         up_belt.direction = Direction.UP
 
         #   c. up to (one before) input
-        for y in range(bot_inp_y+1, self.height):
+        for y in range(bot_inp_y + 1, self.height):
             self.entity_grid[y][0] = up_belt
 
         # 8. enumerate
         self.enumerate()
 
-    def trim_to_network(self, net: Optional[BalancerNetwork] = None, net_map: Optional[dict[BPEntity, Belt | Node]] = None):
+    def trim_to_network(
+        self,
+        net: Optional[BalancerNetwork] = None,
+        net_map: Optional[dict[BPEntity, Belt | Node]] = None,
+    ):
 
         self_net, self_net_map = self.get_network()
 
@@ -1502,7 +1701,7 @@ class BalancerBlueprint:
                 continue
 
             if entity not in net_map.keys():
-                logger.debug(f"\tremoved.")
+                logger.debug("\tremoved.")
                 entity.empty = True
 
                 if entity.is_splitter():
@@ -1513,5 +1712,5 @@ class BalancerBlueprint:
 
             net_obj = net_map[entity]
             if not (net_obj in net.nodes or net_obj in net.belts):
-                logger.debug(f"\tremoved.")
+                logger.debug("\tremoved.")
                 entity.empty = True

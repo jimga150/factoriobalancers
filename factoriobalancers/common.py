@@ -8,7 +8,7 @@ from typing import Optional
 import z3
 
 decimals_iter = 5
-decimals_verif = decimals_iter-2
+decimals_verif = decimals_iter - 2
 
 diff_threshold_iter = 10 ** (-decimals_iter)
 diff_threshold_verif = 10 ** (-decimals_verif)
@@ -27,7 +27,7 @@ ext_var_quant_denom = 4
 def setup_logger(name: Optional[str] = None):
 
     root_logger = logging.getLogger()
-    
+
     if not root_logger.hasHandlers():
 
         if debug:
@@ -41,17 +41,22 @@ def setup_logger(name: Optional[str] = None):
         # stream_handler.setFormatter(fmt)
 
         os.makedirs(output_folder, exist_ok=True)
-        log_path = Path(output_folder) / f"main_out_{datetime.datetime.now():%Y%m%d_%H%M%S}_{os.getpid()}.txt"
+        log_path = (
+            Path(output_folder)
+            / f"main_out_{datetime.datetime.now():%Y%m%d_%H%M%S}_{os.getpid()}.txt"
+        )
 
-        fh = logging.FileHandler(log_path, mode='w+')
+        fh = logging.FileHandler(log_path, mode="w+")
         fh.setFormatter(fmt)
 
         root_logger.addHandler(stream_handler)
         root_logger.addHandler(fh)
 
     return logging.getLogger(name)
-    
+
+
 logger = setup_logger(__name__)
+
 
 def clear_output_folder():
     if not Path.exists(Path(output_folder)):
@@ -59,13 +64,13 @@ def clear_output_folder():
     for item in os.listdir(output_folder):
         os.remove(os.path.join(output_folder, item))
 
+
 def term_str(name, frac: float) -> str:
 
     if name is None:
         name = ""
 
-    if type(name) != str:
-        name = str(name)
+    name = str(name)
 
     if frac < diff_threshold_verif:
         return ""
@@ -80,11 +85,11 @@ def term_str(name, frac: float) -> str:
         if denominator_candidate == 0:
             continue
 
-        if 1.0/denominator_candidate < diff_threshold_verif * 100:
-            logger.debug(f"Denominator candidate too small")
+        if 1.0 / denominator_candidate < diff_threshold_verif * 100:
+            logger.debug("Denominator candidate too small")
             continue
 
-        diff = abs(frac - numerator_candidate*1.0/denominator_candidate)
+        diff = abs(frac - numerator_candidate * 1.0 / denominator_candidate)
         logger.debug(f"diff: {diff}; diff_threshold_verif: {diff_threshold_verif}")
 
         if diff < diff_threshold_verif:
@@ -94,42 +99,59 @@ def term_str(name, frac: float) -> str:
             if numerator_candidate == denominator_candidate:
                 return name if name != "" else "1"
             if name == "":
-                return f"{numerator_candidate}/{denominator_candidate}" if denominator_candidate != 1 else f"{numerator_candidate}"
+                return (
+                    f"{numerator_candidate}/{denominator_candidate}"
+                    if denominator_candidate != 1
+                    else f"{numerator_candidate}"
+                )
             if numerator_candidate == 1:
                 num_str = name if name != "" else "1"
-                return f"{num_str}/{denominator_candidate}" if denominator_candidate != 1 else f"{num_str}"
-            return f"{numerator_candidate}{name}/{denominator_candidate}" if denominator_candidate != 1 else f"{numerator_candidate}{name}"
+                return (
+                    f"{num_str}/{denominator_candidate}"
+                    if denominator_candidate != 1
+                    else f"{num_str}"
+                )
+            return (
+                f"{numerator_candidate}{name}/{denominator_candidate}"
+                if denominator_candidate != 1
+                else f"{numerator_candidate}{name}"
+            )
 
     logger.debug("no fraction")
     frac_str = f"{frac:.{decimals_verif}f}"
     return f"{frac_str}*{name}" if name != "" else frac_str
 
+
 def frac_str(frac: float) -> str:
     return term_str("", frac)
+
 
 def z3realMin(a: z3.ArithRef, b: z3.ArithRef) -> z3.ArithRef:
     return z3.If(a < b, a, b)
 
+
 def z3realMax(a: z3.ArithRef, b: z3.ArithRef) -> z3.ArithRef:
     return z3.If(a < b, b, a)
+
 
 def z3RealBound(arg: z3.ArithRef, min: z3.ArithRef, max: z3.ArithRef) -> z3.ArithRef:
     return z3realMax(min, z3realMin(arg, max))
 
+
 def nested_objs_eq(a, b) -> bool:
 
-    logger.debug(f"nested_objs_eq called")
+    logger.debug("nested_objs_eq called")
     logger.debug(f"a ({type(a)}) = {a}")
     logger.debug(f"b ({type(b)}) = {b}")
 
-    if type(a) != type(b):
-        logger.debug(f"{type(a)=} != {type(b)=}")
+    if type(a) is not type(b):
+        logger.debug(f"{type(a)=} is not {type(b)=}")
         return False
 
-    if type(a) == dict:
+    if isinstance(a, dict):
         return dicts_eq(a, b)
 
-    if type(a) == list:
+    if isinstance(a, list):
         return lists_eq(a, b)
 
     if a == b:
@@ -139,18 +161,19 @@ def nested_objs_eq(a, b) -> bool:
 
     return False
 
+
 def dicts_eq(a: dict, b: dict) -> bool:
 
-    logger.debug(f"dicts_eq called")
+    logger.debug("dicts_eq called")
     logger.debug(f"a = {a}")
     logger.debug(f"b = {b}")
 
-    if type(a) != type(b):
-        logger.debug(f"{type(a)=} != {type(b)=}")
+    if type(a) is not type(b):
+        logger.debug(f"{type(a)=} is not {type(b)=}")
         return False
 
-    if type(a) != dict:
-        logger.debug(f"{type(a)=} != dict")
+    if not isinstance(a, dict):
+        logger.debug(f"{type(a)=} is not dict")
         return False
 
     for k, v in a.items():
@@ -162,26 +185,28 @@ def dicts_eq(a: dict, b: dict) -> bool:
 
     return True
 
+
 def lists_eq(a: list, b: list) -> bool:
-    logger.debug(f"lists_eq called")
+    logger.debug("lists_eq called")
     logger.debug(f"a = {a}")
     logger.debug(f"b = {b}")
 
-    if type(a) != type(b):
-        logger.debug(f"{type(a)=} != {type(b)=}")
+    if type(a) is not type(b):
+        logger.debug(f"{type(a)=} is not {type(b)=}")
         return False
-    if type(a) != list:
-        logger.debug(f"{type(a)=} != list")
+    if not isinstance(a, list):
+        logger.debug(f"{type(a)=} is not list")
         return False
 
     for ia, ib in zip(a, b):
-        if type(ia) != type(ib):
-            logger.debug(f"{type(ia)=} != {type(ib)=}")
+        if type(ia) is not type(ib):
+            logger.debug(f"{type(ia)=} is not {type(ib)=}")
             return False
         if not nested_objs_eq(ia, ib):
             return False
 
     return True
+
 
 def is_pow_2(n: int) -> bool:
     return n & (n - 1) == 0 and n != 0

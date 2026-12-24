@@ -5,9 +5,12 @@ from factoriobalancers.Node import Node
 
 logger = common.setup_logger(__name__)
 
+
 def make_NxM(num_inputs: int, num_outputs: int) -> BalancerNetwork:
 
-    logger.info(f"Making balancer with {num_inputs} inputs and {num_outputs} outputs ({num_inputs}x{num_outputs})")
+    logger.info(
+        f"Making balancer with {num_inputs} inputs and {num_outputs} outputs ({num_inputs}x{num_outputs})"
+    )
 
     if num_inputs == num_outputs:
         return make_NxN(num_inputs)
@@ -23,6 +26,7 @@ def make_NxM(num_inputs: int, num_outputs: int) -> BalancerNetwork:
     assert ans.get_num_outputs() == num_outputs
 
     return ans
+
 
 def make_NxN(num_ios: int) -> BalancerNetwork:
     logger.info(f"Making {num_ios}x{num_ios} balancer")
@@ -41,7 +45,7 @@ def make_NxN(num_ios: int) -> BalancerNetwork:
         if num_ios % 2:
             A += 1
 
-        ans = make_NxN(int(A/2))
+        ans = make_NxN(int(A / 2))
 
         ans = BalancerNetwork.combine_sidebyside(ans)
 
@@ -53,6 +57,7 @@ def make_NxN(num_ios: int) -> BalancerNetwork:
 
     return ans
 
+
 def make1x1() -> BalancerNetwork:
     ans = BalancerNetwork()
 
@@ -63,6 +68,7 @@ def make1x1() -> BalancerNetwork:
 
     ans.postprocess_nodes()
     return ans
+
 
 def make_2x2() -> BalancerNetwork:
 
@@ -82,8 +88,10 @@ def make_2x2() -> BalancerNetwork:
     ans.postprocess_nodes()
     return ans
 
+
 def make_2x2_double() -> BalancerNetwork:
     return BalancerNetwork.combine_endtoend(make_2x2(), optimize=False)
+
 
 def make_real_3x1() -> BalancerNetwork:
 
@@ -133,6 +141,7 @@ def make_real_3x1() -> BalancerNetwork:
     ans.postprocess_nodes()
     return ans
 
+
 def make_real_3x1_reduced() -> BalancerNetwork:
 
     ans = BalancerNetwork()
@@ -162,9 +171,9 @@ def make_real_3x1_reduced() -> BalancerNetwork:
 
     ans.belts.append(Belt(int_nodes[6], output_node))
 
-
     ans.postprocess_nodes()
     return ans
+
 
 def make_4x4_universal() -> BalancerNetwork:
 
@@ -213,6 +222,7 @@ def make_4x4_universal() -> BalancerNetwork:
 
     ans.postprocess_nodes()
     return ans
+
 
 def make_8x8_TU() -> BalancerNetwork:
     ans = BalancerNetwork()

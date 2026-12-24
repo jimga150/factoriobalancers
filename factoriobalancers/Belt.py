@@ -14,10 +14,17 @@ class ColorStrategy(Enum):
     BACKPRESSURE = 1
     FLOW = 2
 
+
 class Belt(UniqueIDObj):
     max_belt_val = common.ext_var_quant_denom if common.use_quant_ext_vars else 1
 
-    def __init__(self, source: Node, dest: Node, source_priority: bool = False, dest_priority: bool = False):
+    def __init__(
+        self,
+        source: Node,
+        dest: Node,
+        source_priority: bool = False,
+        dest_priority: bool = False,
+    ):
 
         super().__init__()
 
@@ -74,7 +81,11 @@ class Belt(UniqueIDObj):
 
     def virtual_supply_var(self):
         # add a smidge extra if "pushing" to cause demand to raise if it can
-        return z3.If(self.pushing_var(), self.supply_var() + common.diff_threshold_iter, self.supply_var())
+        return z3.If(
+            self.pushing_var(),
+            self.supply_var() + common.diff_threshold_iter,
+            self.supply_var(),
+        )
 
     def flow(self) -> float:
         return min(self.demand, self.supply)
@@ -84,7 +95,9 @@ class Belt(UniqueIDObj):
 
     def get_label(self) -> str:
         p = "+" if self.pushing else ""
-        return f"(S: {common.frac_str(self.supply)}{p}, D: {common.frac_str(self.demand)})"
+        return (
+            f"(S: {common.frac_str(self.supply)}{p}, D: {common.frac_str(self.demand)})"
+        )
 
     def get_color(self, strat: ColorStrategy = ColorStrategy.PRIORITY) -> str:
 
@@ -96,7 +109,9 @@ class Belt(UniqueIDObj):
 
         if strat == ColorStrategy.FLOW:
             flow = self.flow()
-            hue = 0.5 - 0.5*flow/Belt.max_belt_val # start at 0.5 (cyan) for 0 flow, move towards 0 (red) as flow increases
+            hue = (
+                0.5 - 0.5 * flow / Belt.max_belt_val
+            )  # start at 0.5 (cyan) for 0 flow, move towards 0 (red) as flow increases
             return f"{hue} 0.75 0.75"
 
         if strat == ColorStrategy.PRIORITY:

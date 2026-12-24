@@ -42,7 +42,9 @@ class BalancerNetwork:
         this_nx = self.to_networkx()
         other_nx = other.to_networkx()
 
-        belt_eq = networkx.algorithms.isomorphism.categorical_multiedge_match(["source_priority", "dest_priority"], [False, False])
+        belt_eq = networkx.algorithms.isomorphism.categorical_multiedge_match(
+            ["source_priority", "dest_priority"], [False, False]
+        )
 
         return networkx.is_isomorphic(this_nx, other_nx, edge_match=belt_eq)
 
@@ -51,7 +53,12 @@ class BalancerNetwork:
         for belt in self.belts:
             ans.add_node(belt.source, name=str(belt.source))
             ans.add_node(belt.dest, name=str(belt.dest))
-            ans.add_edge(belt.source, belt.dest, source_priority=belt.source_priority, dest_priority=belt.dest_priority)
+            ans.add_edge(
+                belt.source,
+                belt.dest,
+                source_priority=belt.source_priority,
+                dest_priority=belt.dest_priority,
+            )
         return ans
 
     def postprocess_nodes(self, optimize: bool = True, re_mark_ios: bool = False):
@@ -73,12 +80,18 @@ class BalancerNetwork:
         IOs_marked = any([x.source.is_input for x in self.belts])
 
         if re_mark_ios:
-            logger.debug(f"Re-marking IOs, Will mark any detected input or output nodes using the respective flag")
+            logger.debug(
+                "Re-marking IOs, Will mark any detected input or output nodes using the respective flag"
+            )
             self.mark_ios()
         elif IOs_marked:
-            logger.debug(f"IO markings detected, will not re-mark any detected input or output nodes")
+            logger.debug(
+                "IO markings detected, will not re-mark any detected input or output nodes"
+            )
         else:
-            logger.debug(f"Will mark any detected input or output nodes using the respective flag")
+            logger.debug(
+                "Will mark any detected input or output nodes using the respective flag"
+            )
             self.mark_ios()
 
         self.trim_nodes()
@@ -124,7 +137,7 @@ class BalancerNetwork:
 
         for cycle in cycles:
 
-            logger.debug(', '.join(str(x) for x in cycle))
+            logger.debug(", ".join(str(x) for x in cycle))
 
             graph_sans_cycle = nx_graph.copy()
 
@@ -140,9 +153,13 @@ class BalancerNetwork:
                         if belt.source in cycle:
                             # this belt is part of the cycle, ignore
                             continue
-                        if (belt != balancer_input and
-                                ((balancer_input.dest in cycle) or
-                                (not networkx.has_path(graph_sans_cycle, balancer_input.dest, belt.source)))
+                        if belt != balancer_input and (
+                            (balancer_input.dest in cycle)
+                            or (
+                                not networkx.has_path(
+                                    graph_sans_cycle, balancer_input.dest, belt.source
+                                )
+                            )
                         ):
                             # without the cycle, no path to this belt
                             # so this belt isn't a "pure" input, meaning the input
@@ -160,7 +177,11 @@ class BalancerNetwork:
                         if belt.dest in cycle:
                             # this belt is part of the cycle, ignore
                             continue
-                        if belt != balancer_output and (not networkx.has_path(graph_sans_cycle, balancer_output.source, belt.dest)):
+                        if belt != balancer_output and (
+                            not networkx.has_path(
+                                graph_sans_cycle, balancer_output.source, belt.dest
+                            )
+                        ):
                             # without the cycle, no path to this belt
                             # so this belt isn't a "pure" output, meaning the belt
                             # had to pass through the cycle some more before it got to the balancer output
@@ -171,8 +192,8 @@ class BalancerNetwork:
                         belt.source_priority = True
 
     def mark_ios(self):
-        min_input_char = ord('A')
-        max_input_char = ord('Z')
+        min_input_char = ord("A")
+        max_input_char = ord("Z")
         input_char = min_input_char
 
         output_idx = 1
@@ -187,7 +208,9 @@ class BalancerNetwork:
                 belt.source.is_input = True
                 input_char += 1
                 if input_char > max_input_char:
-                    raise RuntimeError(f"Can't handle more than {max_input_char - min_input_char} inputs.")
+                    raise RuntimeError(
+                        f"Can't handle more than {max_input_char - min_input_char} inputs."
+                    )
             else:
                 belt.source.name = ""
                 belt.source.is_input = False
@@ -220,11 +243,15 @@ class BalancerNetwork:
             except ArgumentError:
                 continue
             if len(splitter.inputs) > 2:
-                raise AssertionError(f"Error: {node} has more than 2 inputs. This balancer is illegal.")
+                raise AssertionError(
+                    f"Error: {node} has more than 2 inputs. This balancer is illegal."
+                )
 
             outputs = splitter.outputs
             if len(outputs) > 2:
-                raise AssertionError(f"Error: {node} has more than 2 outputs. This balancer is illegal.")
+                raise AssertionError(
+                    f"Error: {node} has more than 2 outputs. This balancer is illegal."
+                )
 
     def trim_nodes(self):
 
@@ -235,7 +262,9 @@ class BalancerNetwork:
 
         input_nodes = [x.source for x in self.get_inputs()]
         output_nodes = [x.dest for x in self.get_outputs()]
-        internal_nodes = [x for x in self.nodes if x not in input_nodes and x not in output_nodes]
+        internal_nodes = [
+            x for x in self.nodes if x not in input_nodes and x not in output_nodes
+        ]
 
         # key is Node
         # value is bool
@@ -247,14 +276,18 @@ class BalancerNetwork:
                 if connects_to_inputs[med_node]:
                     # already found input connection
                     continue
-                connects_to_inputs[med_node] = networkx.has_path(nx_graph, in_node, med_node)
+                connects_to_inputs[med_node] = networkx.has_path(
+                    nx_graph, in_node, med_node
+                )
 
         for out_node in output_nodes:
             for med_node in internal_nodes:
                 if connects_to_outputs[med_node]:
                     # already found input connection
                     continue
-                connects_to_outputs[med_node] = networkx.has_path(nx_graph, med_node, out_node)
+                connects_to_outputs[med_node] = networkx.has_path(
+                    nx_graph, med_node, out_node
+                )
 
         for med_node in internal_nodes:
             if connects_to_inputs[med_node] and connects_to_outputs[med_node]:
@@ -298,11 +331,11 @@ class BalancerNetwork:
 
     @staticmethod
     def combine_endtoend(
-            upstream: BalancerNetwork,
-            downstream: Optional[BalancerNetwork] = None,
-            optimize: bool = True,
-            upstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
-            downstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None
+        upstream: BalancerNetwork,
+        downstream: Optional[BalancerNetwork] = None,
+        optimize: bool = True,
+        upstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
+        downstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
     ) -> BalancerNetwork:
 
         if downstream is None:
@@ -316,16 +349,16 @@ class BalancerNetwork:
             downstream_copy,
             optimize=optimize,
             upstream_net_map=upstream_net_map,
-            downstream_net_map=downstream_net_map
+            downstream_net_map=downstream_net_map,
         )
 
     @staticmethod
     def combine_endtoend_inplace(
-            upstream: BalancerNetwork,
-            downstream: BalancerNetwork,
-            optimize: bool = True,
-            upstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
-            downstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None
+        upstream: BalancerNetwork,
+        downstream: BalancerNetwork,
+        optimize: bool = True,
+        upstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
+        downstream_net_map: Optional[dict[BPEntity.BPEntity, Belt | Node]] = None,
     ) -> BalancerNetwork:
 
         assert downstream != upstream
@@ -336,11 +369,27 @@ class BalancerNetwork:
         def rank_bpe(arg: BPEntity.BPEntity) -> int:
             return arg.pos_x + arg.pos_y
 
-        if upstream_net_map is not None and len(upstream_output_belts) > 1 and len(upstream_net_map.keys()) > 0:
-            upstream_output_belts.sort(key=lambda x: rank_bpe([k for k, v in upstream_net_map.items() if v == x.dest][0]))
+        if (
+            upstream_net_map is not None
+            and len(upstream_output_belts) > 1
+            and len(upstream_net_map.keys()) > 0
+        ):
+            upstream_output_belts.sort(
+                key=lambda x: rank_bpe(
+                    [k for k, v in upstream_net_map.items() if v == x.dest][0]
+                )
+            )
 
-        if downstream_net_map is not None and len(downstream_input_belts) > 1 and len(downstream_net_map.keys()) > 0:
-            downstream_input_belts.sort(key=lambda x: rank_bpe([k for k, v in downstream_net_map.items() if v == x.source][0]))
+        if (
+            downstream_net_map is not None
+            and len(downstream_input_belts) > 1
+            and len(downstream_net_map.keys()) > 0
+        ):
+            downstream_input_belts.sort(
+                key=lambda x: rank_bpe(
+                    [k for k, v in downstream_net_map.items() if v == x.source][0]
+                )
+            )
 
         # unmark I/Os in stitching layer, will be trimmed if not connected
         for belt in upstream_output_belts:
@@ -361,11 +410,21 @@ class BalancerNetwork:
 
             logger.debug(f"Connecting {input_belt} to {output_belt}")
 
-            if (upstream_net_map is not None and downstream_net_map is not None and
-                    len(upstream_net_map.keys()) > 0 and len(downstream_net_map.keys()) > 0):
-                in_ent = [k for k, v in upstream_net_map.items() if v == output_belt.dest][0]
-                out_ent = [k for k, v in downstream_net_map.items() if v == input_belt.source][0]
-                logger.info(f"{in_ent.pos_x}, {in_ent.pos_y} <- {out_ent.pos_x}, {out_ent.pos_y}")
+            if (
+                upstream_net_map is not None
+                and downstream_net_map is not None
+                and len(upstream_net_map.keys()) > 0
+                and len(downstream_net_map.keys()) > 0
+            ):
+                in_ent = [
+                    k for k, v in upstream_net_map.items() if v == output_belt.dest
+                ][0]
+                out_ent = [
+                    k for k, v in downstream_net_map.items() if v == input_belt.source
+                ][0]
+                logger.info(
+                    f"{in_ent.pos_x}, {in_ent.pos_y} <- {out_ent.pos_x}, {out_ent.pos_y}"
+                )
 
             output_belt.dest = input_belt.dest
             output_belt.dest_priority = input_belt.dest_priority
@@ -379,7 +438,9 @@ class BalancerNetwork:
         return upstream
 
     @staticmethod
-    def make_tap_loop(simple_balancer: BalancerNetwork, rebalancer: Optional[BalancerNetwork] = None) -> BalancerNetwork:
+    def make_tap_loop(
+        simple_balancer: BalancerNetwork, rebalancer: Optional[BalancerNetwork] = None
+    ) -> BalancerNetwork:
 
         if rebalancer is None:
             rebalancer = simple_balancer
@@ -421,7 +482,7 @@ class BalancerNetwork:
 
         ans.postprocess_nodes()
         return ans
-    
+
     @staticmethod
     def combine_sidebyside(sub_balancer: BalancerNetwork) -> BalancerNetwork:
         ans = copy.deepcopy(sub_balancer)
@@ -489,15 +550,30 @@ class BalancerNetwork:
         for belt in self.belts:
             logger.debug(f"Belt {belt}")
 
-            self.z3solver.assert_and_track(belt.supply_var() <= Belt.max_belt_val, f"{str(belt)}_s_lte_{Belt.max_belt_val}")
-            self.z3solver.assert_and_track(belt.supply_var() >= 0, f"{str(belt)}_s_gte_0")
-            self.z3solver.assert_and_track(belt.demand_var() <= Belt.max_belt_val, f"{str(belt)}_d_lte_{Belt.max_belt_val}")
-            self.z3solver.assert_and_track(belt.demand_var() >= 0, f"{str(belt)}_d_gte_0")
+            self.z3solver.assert_and_track(
+                belt.supply_var() <= Belt.max_belt_val,
+                f"{str(belt)}_s_lte_{Belt.max_belt_val}",
+            )
+            self.z3solver.assert_and_track(
+                belt.supply_var() >= 0, f"{str(belt)}_s_gte_0"
+            )
+            self.z3solver.assert_and_track(
+                belt.demand_var() <= Belt.max_belt_val,
+                f"{str(belt)}_d_lte_{Belt.max_belt_val}",
+            )
+            self.z3solver.assert_and_track(
+                belt.demand_var() >= 0, f"{str(belt)}_d_gte_0"
+            )
 
-            self.z3solver.assert_and_track(z3.Implies(belt.pushing_var(), belt.supply_var() == belt.demand_var()), f"{str(belt)}_sat_if_p")
+            self.z3solver.assert_and_track(
+                z3.Implies(belt.pushing_var(), belt.supply_var() == belt.demand_var()),
+                f"{str(belt)}_sat_if_p",
+            )
 
         for belt in self.get_inputs():
-            self.z3solver.assert_and_track(belt.pushing_var() == False, f"{str(belt)}_p_false")
+            self.z3solver.assert_and_track(
+                belt.pushing_var() is False, f"{str(belt)}_p_false"
+            )
 
         for node in self.nodes:
             try:
@@ -516,21 +592,23 @@ class BalancerNetwork:
                 int_supply = z3.Int(f"{belt.varname()}_supply_int")
                 self.z3solver.assert_and_track(
                     int_supply == belt.supply_var(),
-                    f"{belt}_s_quant_{common.ext_var_quant_denom}"
+                    f"{belt}_s_quant_{common.ext_var_quant_denom}",
                 )
 
             for belt in self.get_outputs():
                 int_demand = z3.Int(f"{belt.varname()}_demand_int")
                 self.z3solver.assert_and_track(
                     int_demand == belt.demand_var(),
-                    f"{belt}_d_quant_{common.ext_var_quant_denom}"
+                    f"{belt}_d_quant_{common.ext_var_quant_denom}",
                 )
 
         total_throughput_expr = z3.Sum([x.flow_var() for x in self.get_outputs()])
         self.total_throughput_var = z3.Real("total_throughput")
-        self.z3solver.assert_and_track(total_throughput_expr == self.total_throughput_var, "total_throughput_expr")
+        self.z3solver.assert_and_track(
+            total_throughput_expr == self.total_throughput_var, "total_throughput_expr"
+        )
 
-        logger.debug(f"Assertions:")
+        logger.debug("Assertions:")
         for a in self.z3solver.assertions():
             logger.debug(a)
 
@@ -552,7 +630,7 @@ class BalancerNetwork:
         outputs = [x for x in self.belts if x.source == node]
 
         if len(inputs) == 0 and len(outputs) == 0:
-            raise ArgumentError(None, f"No inputs or outputs")
+            raise ArgumentError(None, "No inputs or outputs")
 
         return Splitter(inputs, outputs)
 
@@ -575,9 +653,16 @@ class BalancerNetwork:
         for cs in ColorStrategy:
             self.render(f"{name} ({ColorStrategy(cs)})", cs)
 
-    def render(self, name: str = default_img_filename, color_strat: ColorStrategy = ColorStrategy.PRIORITY) -> None:
-        g = Digraph(engine='dot', node_attr={'shape': 'rect', 'height': '0.4', 'width': '0.5'},
-                    graph_attr={'rankdir': 'BT'})
+    def render(
+        self,
+        name: str = default_img_filename,
+        color_strat: ColorStrategy = ColorStrategy.PRIORITY,
+    ) -> None:
+        g = Digraph(
+            engine="dot",
+            node_attr={"shape": "rect", "height": "0.4", "width": "0.5"},
+            graph_attr={"rankdir": "BT"},
+        )
 
         view_render = name == BalancerNetwork.default_img_filename
 
@@ -585,17 +670,25 @@ class BalancerNetwork:
             os.makedirs(common.output_folder)
         name = str(Path(common.output_folder) / name)
 
-        input_splitters = [x for x in self.nodes if self.get_splitter(x).is_input_proxy()]
-        output_splitters = [x for x in self.nodes if self.get_splitter(x).is_output_proxy()]
-        middle_splitters = [x for x in self.nodes if x not in input_splitters and x not in output_splitters]
+        input_splitters = [
+            x for x in self.nodes if self.get_splitter(x).is_input_proxy()
+        ]
+        output_splitters = [
+            x for x in self.nodes if self.get_splitter(x).is_output_proxy()
+        ]
+        middle_splitters = [
+            x
+            for x in self.nodes
+            if x not in input_splitters and x not in output_splitters
+        ]
 
         with g.subgraph() as s:
-            s.attr(rank='source')
+            s.attr(rank="source")
             for node in input_splitters:
                 s.node(str(node))
 
         with g.subgraph() as s:
-            s.attr(rank='sink')
+            s.attr(rank="sink")
             for node in output_splitters:
                 s.node(str(node))
 
@@ -605,8 +698,13 @@ class BalancerNetwork:
                 s.node(str(node))
 
         for belt in self.belts:
-            g.edge(str(belt.source), str(belt.dest), label=belt.get_label(), color=belt.get_color(color_strat))
-        g.render(name, format='png', view=view_render, cleanup=True)
+            g.edge(
+                str(belt.source),
+                str(belt.dest),
+                label=belt.get_label(),
+                color=belt.get_color(color_strat),
+            )
+        g.render(name, format="png", view=view_render, cleanup=True)
 
     def export_to_sat_network(self) -> str:
 
@@ -634,7 +732,9 @@ class BalancerNetwork:
             if len(splitter.inputs) == 1:
                 input_line = "-1 " + input_line
 
-            output_line = " ".join([str(belt_indices[belt]) for belt in splitter.outputs])
+            output_line = " ".join(
+                [str(belt_indices[belt]) for belt in splitter.outputs]
+            )
             if len(splitter.outputs) == 1:
                 output_line = "-1 " + output_line
 
