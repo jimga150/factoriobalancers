@@ -497,8 +497,16 @@ def renderBpToFile(bp: BalancerBlueprint.BalancerBlueprint, filename: str):
 
     file_extension = ".webp"
 
-    filepath = str(Path(common.output_folder) / filename)
+    if len(Path(filename).parts) > 1:
+        # if filename is already a path, use it as is
+        filepath = filename
+    else:
+        # otherwise, use the output folder
+        filepath = str(Path(common.output_folder) / filename)
+
     if not filepath.endswith(file_extension):
         filepath += file_extension
+
+    logger.debug(f"Rendering blueprint to {filepath}")
 
     img.save(filepath, None, 40)
