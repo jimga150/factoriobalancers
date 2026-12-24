@@ -471,7 +471,7 @@ class BlueprintTests(unittest.TestCase):
         logger.info("Done")
 
     def test_balancer_gen_nxn(self):
-        max_io_count = 10
+        max_io_count = 20
         for n in range(1, max_io_count + 1):
             with self.subTest(n=n):
                 bp = BalancerBlueprint_Book.make_NxN(n)
