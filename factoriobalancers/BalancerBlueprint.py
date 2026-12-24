@@ -2,7 +2,6 @@ import base64
 import copy
 import json
 import math
-from pathlib import Path
 import sys
 from itertools import chain
 from typing import Optional
@@ -77,7 +76,7 @@ class BalancerBlueprint:
             raise RuntimeError("Interchange height must be multiple of 2")
 
         interchange_bp_path = (
-            Path("interchanges") / f"ichange_{height}_{beltLevel.name}.txt"
+            BalancerBlueprint_Book.interchange_folder / f"ichange_{height}_{beltLevel.name}.txt"
         )
 
         if not interchange_bp_path.is_file():
@@ -107,6 +106,7 @@ class BalancerBlueprint:
         group_inputs: bool = False,
         group_outputs: bool = False,
         prioritize_grouped_ios: bool = True,
+        force_inline: bool = False,
     ) -> BalancerBlueprint:
 
         logger.info(
@@ -130,8 +130,17 @@ class BalancerBlueprint:
         min_height = max_io_cnt
         max_height = max_io_cnt + 2
 
+        if force_inline:
+            if max_io_cnt % 2:
+                max_height = max_io_cnt + 1
+            else:
+                max_height = max_io_cnt
+
         min_width = max_io_cnt
         max_width = max_io_cnt * 3
+
+        if force_inline:
+            max_width = max_io_cnt * 4
 
         dims_to_try = []
         for h in range(min_height, max_height + 1):
@@ -1714,3 +1723,30 @@ class BalancerBlueprint:
             if not (net_obj in net.nodes or net_obj in net.belts):
                 logger.debug("\tremoved.")
                 entity.empty = True
+
+    def downgrade(self):
+
+        try:
+            logger.debug("fetching network before downgrade")
+            self.get_network()
+        except RuntimeError as e:
+            raise RuntimeError(f"This blueprint has network errors and cannot be downgraded. Error: {str(e)}")
+
+        self.network = None
+        self.net_mapping = None
+
+        for entity in self.entites_as_flat_list():
+            entity.downgrade()
+
+        try:
+            self.get_network()
+        except RuntimeError as e:
+            raise RuntimeError(f"This blueprint cannot be downgraded given how far apart some undergrounds are. Error: {str(e)}")
+
+    def upgrade(self):
+        for entity in self.entites_as_flat_list():
+            entity.upgrade()
+
+    def convert_level_to(self, level: BeltLevel):
+        for entity in self.entites_as_flat_list():
+            entity.convert_level_to(level)

@@ -23,18 +23,6 @@ from factoriobalancers.Node import Node
 logger = common.setup_logger(__name__)
 
 
-def get_book_blueprint_strs() -> dict[str, str]:
-    # get all blueprint strings from the blueprint_book folder
-    blueprint_strs = {}
-    blueprint_book_folder = Path(__file__).parent / "blueprint_book"
-    for bp_file in blueprint_book_folder.glob("*.txt"):
-        bp_name = bp_file.stem
-        with open(bp_file, "r", encoding="utf-8") as f:
-            bp_str = f.read().strip()
-            blueprint_strs[bp_name] = bp_str
-    return blueprint_strs
-
-
 class NodeTests(unittest.TestCase):
 
     @classmethod
@@ -180,7 +168,7 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
             ("4x4 TU", self.balancer44TU),
         ]
 
-        blueprint_strs = get_book_blueprint_strs()
+        blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
 
         for bp_name, balancer_net_ref in bp_net_pairs:
             with self.subTest(msg=bp_name):
@@ -365,7 +353,7 @@ class BlueprintTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.blueprint_strs = get_book_blueprint_strs()
+        cls.blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
 
     def test_import_export(self):
         for name, bp_str in self.blueprint_strs.items():
@@ -501,6 +489,16 @@ class BlueprintTests(unittest.TestCase):
                         file.write(bp.to_bp_str())
 
     @unittest.SkipTest
+    def test_renderblueprintbook(self):
+        blueprint_folders = BalancerBlueprint_Book.get_all_blueprint_strs()
+        for folder, blueprint_strs in blueprint_folders.items():
+            for bp_name, bp_str in blueprint_strs.items():
+                bp = BalancerBlueprint.from_bp_str(bp_str)
+                bp_path = Path(folder) / bp_name
+                logger.info(f"Rendering {bp_name} to {bp_path}...")
+                BluePrintRenderer.renderBpToFile(bp, str(bp_path))
+
+    @unittest.SkipTest
     def test_interchanges(self):
 
         max_height = 26
@@ -570,7 +568,7 @@ class BlueprintTests(unittest.TestCase):
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):
-        blueprint_strs = get_book_blueprint_strs()
+        blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
         for bp_name, bp_str in blueprint_strs.items():
             logger.info(f"Rendering {bp_name}...")
             bp = BalancerBlueprint.from_bp_str(bp_str)

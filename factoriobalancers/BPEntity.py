@@ -266,6 +266,38 @@ class BPEntity:
     def pos(self) -> tuple[int, int]:
         return self.pos_y, self.pos_x
 
+    def downgrade(self):
+        curr_level_index = belt_levels.index(self.level)
+        if curr_level_index == 0:
+            raise ValueError(f"{self} is already at the lowest level")
+        self.convert_level_to(belt_levels[curr_level_index - 1])
+
+    def upgrade(self):
+        curr_level_index = belt_levels.index(self.level)
+        if curr_level_index == len(belt_levels) - 1:
+            raise ValueError(f"{self} is already at the highest level")
+        self.convert_level_to(belt_levels[curr_level_index + 1])
+
+    def convert_level_to(self, level: BeltLevel):
+        if not self.is_real():
+            return
+
+        if self.level == level:
+            return
+
+        logger.debug(f"Converting {self.name} to level {level.name}")
+
+        if level > BLBelt and self.level > BLBelt:
+            self.name = self.name.replace(self.level.name, level.name)
+        elif level > BLBelt and self.level == BLBelt:
+            self.name = level.prefix() + self.name
+        elif level == BLBelt and self.level > BLBelt:
+            self.name = self.name.replace(self.level.prefix(), "")
+        else:
+            raise RuntimeError(f"Invalid level conversion from {self.level.name} to {level.name}")
+        
+        self.level = level
+
     def to_entity_dict(
         self, version: int, y_offset: int = 0, x_offset: int = 0
     ) -> dict:
