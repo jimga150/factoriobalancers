@@ -80,6 +80,7 @@ def make_NxN(
         ans = BalancerBlueprint.BalancerBlueprint.from_bp_str(
             balancer_blueprint_strs[cached_bp_name]
         )
+        ans.rotate_to(Direction.RIGHT)
     elif num_ios <= max_sat_n:
         ans = BalancerBlueprint.BalancerBlueprint.from_network(
             BalancerNetwork_Book.make_NxN(num_ios),
