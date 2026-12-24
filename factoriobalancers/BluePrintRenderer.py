@@ -474,8 +474,8 @@ def renderBpToQImage(bp: BalancerBlueprint.BalancerBlueprint) -> QImage:
 
     height = (len(bp.entity_grid) * tile_size.height()) + sprite_overhead_px
     width = len(bp.entity_grid[0]) * tile_size.width()
-    img = QImage(width, height, QImage.Format.Format_RGB32)
-    img.fill(QColor(32, 32, 32))  # transparency
+    img = QImage(width, height, QImage.Format.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
 
     with QPainter(img) as painter:
 
@@ -495,10 +495,10 @@ def renderBpToFile(bp: BalancerBlueprint.BalancerBlueprint, filename: str):
 
     img = renderBpToQImage(bp)
 
-    file_extension = ".jpg"
+    file_extension = ".webp"
 
     filepath = str(Path(common.output_folder) / filename)
     if not filepath.endswith(file_extension):
         filepath += file_extension
 
-    img.save(filepath, None, 50)
+    img.save(filepath, None, 40)
