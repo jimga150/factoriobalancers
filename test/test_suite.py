@@ -12,7 +12,6 @@ from factoriobalancers import BalancerBlueprint_Book
 from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import BalancerProofs
 from factoriobalancers import BluePrintRenderer
-from factoriobalancers import Blueprint_Book
 from factoriobalancers import UniqueIDObj
 from factoriobalancers import common
 from factoriobalancers import BPEntity
@@ -22,6 +21,18 @@ from factoriobalancers.Belt import ColorStrategy
 from factoriobalancers.Node import Node
 
 logger = common.setup_logger(__name__)
+
+
+def get_book_blueprint_strs() -> dict[str, str]:
+    # get all blueprint strings from the blueprint_book folder
+    blueprint_strs = {}
+    blueprint_book_folder = Path(__file__).parent / "blueprint_book"
+    for bp_file in blueprint_book_folder.glob("*.txt"):
+        bp_name = bp_file.stem
+        with open(bp_file, "r", encoding="utf-8") as f:
+            bp_str = f.read().strip()
+            blueprint_strs[bp_name] = bp_str
+    return blueprint_strs
 
 
 class NodeTests(unittest.TestCase):
@@ -169,10 +180,12 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
             ("4x4 TU", self.balancer44TU),
         ]
 
+        blueprint_strs = get_book_blueprint_strs()
+
         for bp_name, balancer_net_ref in bp_net_pairs:
             with self.subTest(msg=bp_name):
                 bp = BalancerBlueprint.from_bp_str(
-                    Blueprint_Book.blueprint_strs[bp_name]
+                    blueprint_strs[bp_name]
                 )
                 BluePrintRenderer.renderBpToFile(bp, bp_name + "_bp")
                 bp_net, net_map = bp.get_network()
@@ -350,8 +363,12 @@ class SplitterTests(unittest.TestCase):
 
 class BlueprintTests(unittest.TestCase):
 
+    @classmethod
+    def setUpClass(cls):
+        cls.blueprint_strs = get_book_blueprint_strs()
+
     def test_import_export(self):
-        for name, bp_str in Blueprint_Book.blueprint_strs.items():
+        for name, bp_str in self.blueprint_strs.items():
             with self.subTest(msg=name):
                 self.import_export_same(bp_str)
 
@@ -432,7 +449,7 @@ class BlueprintTests(unittest.TestCase):
             ),  # flip horizontally, then vertically, then rotate 180 degrees
         ]
 
-        for name, bp_str in Blueprint_Book.blueprint_strs.items():
+        for name, bp_str in self.blueprint_strs.items():
 
             bp = BalancerBlueprint.from_bp_str(bp_str)
             if common.debug:
@@ -546,7 +563,8 @@ class BlueprintTests(unittest.TestCase):
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):
-        for bp_name, bp_str in Blueprint_Book.blueprint_strs.items():
+        blueprint_strs = get_book_blueprint_strs()
+        for bp_name, bp_str in blueprint_strs.items():
             logger.info(f"Rendering {bp_name}...")
             bp = BalancerBlueprint.from_bp_str(bp_str)
             BluePrintRenderer.renderBpToFile(bp, f"{bp_name}")
