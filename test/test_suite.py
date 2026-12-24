@@ -489,6 +489,51 @@ class BlueprintTests(unittest.TestCase):
                         file.write(bp.to_bp_str())
 
     @unittest.SkipTest
+    def test_expandbplib(self):
+        for filename in (Path("blueprint_book") / "balancers").glob("*.txt"):
+            with self.subTest(msg=f"{filename.stem}"):
+
+                has_level = False
+                for level in BPEntity.belt_levels:
+                    if level.name in filename.stem:
+                        has_level = True
+                        break
+                if has_level:
+                    logger.info(f"Skipping {filename.stem} because it has a level")
+                    continue
+
+                bp_str = filename.read_text(encoding="utf-8").strip()
+                bp = BalancerBlueprint.from_bp_str(bp_str)
+
+                level_letters = ["n", "f", "e", "t"]
+                for i, level_letter in enumerate(level_letters):
+
+                    if level_letter not in filename.stem:
+                        continue
+
+                    bp_name = filename.stem.split("_")[0]
+                    level = BPEntity.belt_levels[i]
+
+                    logger.info(f"Rendering {bp_name} at level {level.name}")
+
+                    bp2 = copy.deepcopy(bp)
+                    bp2.convert_level_to(level)
+                    BluePrintRenderer.renderBpToFile(bp2, f"{bp_name}_{level.name}")
+                    with open(Path(common.output_folder) / f"{bp_name}_{level.name}.txt", "w") as file:
+                        file.write(bp2.to_bp_str())
+
+    @unittest.SkipTest
+    def test_completebplib(self):
+        common.clear_output_folder()
+        for n in range(2, 5):
+            for level in BPEntity.belt_levels:
+                with self.subTest(msg=f"{n}x{n}_{level.name}"):
+                    bp = BalancerBlueprint_Book.make_NxN(n, level, force_inline=True)
+                    BluePrintRenderer.renderBpToFile(bp, f"{n}x{n}_{level.name}")
+                    with open(Path(common.output_folder) / f"{n}x{n}_{level.name}.txt", "w") as file:
+                        file.write(bp.to_bp_str())
+
+    @unittest.SkipTest
     def test_renderblueprintbook(self):
         blueprint_folders = BalancerBlueprint_Book.get_all_blueprint_strs()
         for folder, blueprint_strs in blueprint_folders.items():
