@@ -221,13 +221,7 @@ class BalancerBlueprint:
             (
                 IOType.INPUT,
                 Direction.DOWN,
-                list(
-                    range(
-                        sub_bp.height - 1,
-                        sub_bp.height - bp_network.get_num_inputs() - 1,
-                        -1,
-                    )
-                ),
+                list(range(sub_bp.height - 1, sub_bp.height - bp_network.get_num_inputs() - 1, -1)),
                 in_unaligned_y_coords,
             ),
             (
@@ -239,13 +233,7 @@ class BalancerBlueprint:
             (
                 IOType.OUTPUT,
                 Direction.DOWN,
-                list(
-                    range(
-                        sub_bp.height - 1,
-                        sub_bp.height - bp_network.get_num_outputs() - 1,
-                        -1,
-                    )
-                ),
+                list(range(sub_bp.height - 1, sub_bp.height - bp_network.get_num_outputs() - 1, -1)),
                 out_unaligned_y_coords,
             ),
         ]
