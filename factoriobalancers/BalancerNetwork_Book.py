@@ -6,17 +6,25 @@ from factoriobalancers.Node import Node
 logger = common.setup_logger(__name__)
 
 
-def make_NxM(num_inputs: int, num_outputs: int) -> BalancerNetwork:
+def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False) -> BalancerNetwork:
 
-    logger.info(
-        f"Making balancer with {num_inputs} inputs and {num_outputs} outputs ({num_inputs}x{num_outputs})"
-    )
+    logger.info(f"Making {num_inputs}x{num_outputs} {'TU ' if tu else ''}balancer")
 
     if num_inputs == num_outputs:
-        return make_NxN(num_inputs)
+        return make_NxN(num_inputs, tu)
 
-    upstream = make_NxN(num_inputs)
-    downstream = make_NxN(num_outputs)
+    if num_inputs == 1 or num_outputs == 1:
+        upstream_tu = False
+        downstream_tu = False
+    elif num_inputs > num_outputs:
+        upstream_tu = tu
+        downstream_tu = False
+    else:
+        upstream_tu = False
+        downstream_tu = tu
+
+    upstream = make_NxN(num_inputs, upstream_tu)
+    downstream = make_NxN(num_outputs, downstream_tu)
 
     ans = BalancerNetwork.combine_endtoend(upstream, downstream)
 
@@ -28,8 +36,8 @@ def make_NxM(num_inputs: int, num_outputs: int) -> BalancerNetwork:
     return ans
 
 
-def make_NxN(num_ios: int) -> BalancerNetwork:
-    logger.info(f"Making {num_ios}x{num_ios} balancer")
+def make_NxN(num_ios: int, tu: bool = False) -> BalancerNetwork:
+    logger.info(f"Making {num_ios}x{num_ios} {'TU ' if tu else ''}balancer")
 
     if num_ios == 0:
         ans = BalancerNetwork()
@@ -40,8 +48,10 @@ def make_NxN(num_ios: int) -> BalancerNetwork:
     elif num_ios % 2 == 0:
         ans = make_NxN(num_ios // 2)
         ans = BalancerNetwork.combine_sidebyside(ans)
+        if tu and num_ios > 2:
+            ans = BalancerNetwork.combine_endtoend(ans)
     else:
-        ans = make_NxN(num_ios + 1)
+        ans = make_NxN(num_ios + 1, tu)
         ans.loopback_ios(1)
 
     assert ans.get_num_inputs() == ans.get_num_outputs()

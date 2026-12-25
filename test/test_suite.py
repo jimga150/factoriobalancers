@@ -190,35 +190,35 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
 
     def test_NxN(self):
         max_n = 8
-        for n in range(1, max_n + 1):
-            balancer = BalancerNetwork_Book.make_NxN(n)
-            self.runtest_balancer(
-                balancer, True, n <= 2, True, n <= 2, True, n <= 2, f"{n}x{n}"
-            )
+        for tu in (False, True):
+            for n in range(1, max_n + 1):
+                self.make_runtest_NxM_balancer(n, n, tu)
 
     def test_NxM(self):
         max_in = 6
         max_out = 6
-        for num_inputs in range(1, max_in + 1):
-            for num_outputs in range(1, max_out + 1):
-                self.make_runtest_NxM_balancer(num_inputs, num_outputs)
+        for tu in (False, True):
+            for num_inputs in range(1, max_in + 1):
+                for num_outputs in range(1, max_out + 1):
+                    self.make_runtest_NxM_balancer(num_inputs, num_outputs, tu)
 
     def test_play(self):
-        self.make_runtest_NxM_balancer(1, 5)
+        self.make_runtest_NxM_balancer(1, 3, True)
 
-    def make_runtest_NxM_balancer(self, num_inputs: int, num_outputs: int):
-        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs)
+    def make_runtest_NxM_balancer(self, num_inputs: int, num_outputs: int, tu: bool = False):
+        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu)
         self.runtest_balancer(
             balancer,
             True,
             (num_inputs <= 2 and num_outputs <= 2)
             or num_inputs == 1
-            or num_outputs == 1,
+            or num_outputs == 1
+            or tu,
             True,
             num_inputs <= 2,
             True,
             num_outputs <= 2,
-            f"{num_inputs}x{num_outputs}",
+            f"{num_inputs}x{num_outputs}{' TU' if tu else ''}",
         )
 
 
@@ -462,31 +462,34 @@ class BlueprintTests(unittest.TestCase):
                     self.check_bps_eq(bp, bp2)
 
     def test_balancer_gen_scratch(self):
-        n = 10
-        m = 10
+        n = 18
+        m = 18
         # bp = BalancerBlueprint.from_network(BalancerNetwork_Book.make_NxM(n, m), BPEntity.BLExpress)
         # BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}t_bp")
-        bp2 = BalancerBlueprint_Book.make_NxM(n, m)
+        bp2 = BalancerBlueprint_Book.make_NxM(n, m, tu=True)
         BluePrintRenderer.renderBpToFile(bp2, f"{n}x{m}t2_bp")
         logger.info("Done")
 
     def test_balancer_gen_nxn(self):
         max_io_count = 20
-        for n in range(1, max_io_count + 1):
-            with self.subTest(n=n):
-                bp = BalancerBlueprint_Book.make_NxN(n)
-                BluePrintRenderer.renderBpToFile(bp, f"{n}_bp")
+        for tu in (False, True):
+            for n in range(1, max_io_count + 1):
+                with self.subTest(n=n, tu=tu):
+                    bp = BalancerBlueprint_Book.make_NxN(n, tu=tu)
+                    BluePrintRenderer.renderBpToFile(bp, f"{n}_{'tu_' if tu else ''}bp")
 
     def test_balancer_gen_nxm(self):
         max_io_count = 10
-        for n in range(1, max_io_count + 1):
-            for m in range(1, max_io_count + 1):
-                with self.subTest(n=n, m=m):
-                    bp = BalancerBlueprint_Book.make_NxM(n, m)
-                    BluePrintRenderer.renderBpToFile(bp, f"{n}x{m}_bp")
-                    bp_filename = Path(common.output_folder) / f"{n}x{m}_bp.txt"
-                    with open(bp_filename, "w", encoding="utf-8") as file:
-                        file.write(bp.to_bp_str())
+        for tu in (False, True):
+            for n in range(1, max_io_count + 1):
+                for m in range(1, max_io_count + 1):
+                    with self.subTest(n=n, m=m, tu=tu):
+                        bp = BalancerBlueprint_Book.make_NxM(n, m, tu=tu)
+                        bp_name = f"{n}x{m}_{'tu_' if tu else ''}bp"
+                        BluePrintRenderer.renderBpToFile(bp, bp_name)
+                        bp_filename = Path(common.output_folder) / f"{bp_name}.txt"
+                        with open(bp_filename, "w", encoding="utf-8") as file:
+                            file.write(bp.to_bp_str())
 
     @unittest.SkipTest
     def test_expandbplib(self):

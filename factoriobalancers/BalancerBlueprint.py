@@ -137,10 +137,10 @@ class BalancerBlueprint:
                 max_height = max_io_cnt
 
         min_width = max_io_cnt
-        max_width = max_io_cnt * 3
+        max_width = max_io_cnt * 4
 
         if force_inline:
-            max_width = max_io_cnt * 4
+            max_width = max_io_cnt * 5
 
         dims_to_try = []
         for h in range(min_height, max_height + 1):
@@ -893,6 +893,12 @@ class BalancerBlueprint:
 
         if not BalancerProofs.partially_tu_proof(net):
             raise RuntimeError("Balancer Blueprint is not even partially TU")
+
+    def prove_tu(self):
+        net, _ = self.get_network()
+
+        if not BalancerProofs.tu_proof(net):
+            raise RuntimeError("Balancer Blueprint is not TU")
 
     def get_network(
         self, optimize: bool = False
