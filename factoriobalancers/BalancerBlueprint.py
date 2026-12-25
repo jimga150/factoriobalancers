@@ -907,7 +907,7 @@ class BalancerBlueprint:
             if cap.empty:
                 raise RuntimeError(f"Splitter cap of splitter {entity} is empty")
 
-        if self.network is not None:
+        if (self.network is not None) and (self.net_mapping is not None):
             logger.debug("returning existing network and mapping")
             return self.network, self.net_mapping
 
@@ -1235,6 +1235,7 @@ class BalancerBlueprint:
         # calculates orientation of balancer
         # sets "bend" of belt entities to ensure correct rendering
 
+        self.network = None
         self.net_mapping = None
         self.orientation = None
 
