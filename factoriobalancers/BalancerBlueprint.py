@@ -197,7 +197,7 @@ class BalancerBlueprint:
             bp_network.render(f"{prefix}_sub_bp_network")
 
         # get version of sub_bp with I/Os aligned and locked to either top or bottom edge
-        max_align_width = 7
+        max_align_width = 15
 
         in_unaligned_y_coords = []
         for y in range(sub_bp.height):
