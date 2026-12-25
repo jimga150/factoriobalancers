@@ -553,7 +553,7 @@ class BalancerBlueprint:
         output_span = u_out_max_y - u_out_min_y + 1
         if output_span != u_net.get_num_outputs():
             raise RuntimeError(
-                f"SBS: Outputs of upstream blueprint span {output_span} tiles, "
+                f"E2E: Outputs of upstream blueprint span {output_span} tiles, "
                 f"expected {u_net.get_num_outputs()} (use group_outputs)"
             )
 
