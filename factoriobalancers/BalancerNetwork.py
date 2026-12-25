@@ -572,7 +572,7 @@ class BalancerNetwork:
 
         for belt in self.get_inputs():
             self.z3solver.assert_and_track(
-                belt.pushing_var() is False, f"{str(belt)}_p_false"
+                belt.pushing_var() == False, f"{str(belt)}_p_false"  # noqa: E712
             )
 
         for node in self.nodes:

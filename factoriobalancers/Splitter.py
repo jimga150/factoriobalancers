@@ -174,7 +174,7 @@ class Splitter:
                 output_supply_vars[0] == Belt.max_belt_val,
                 z3.And(
                     output_supply_vars[0] > output_demand_vars[0],
-                    output_pushing_vars[0] is False,
+                    output_pushing_vars[0] == False,  # noqa: E712
                 ),
             ),
             z3.If(
@@ -182,7 +182,7 @@ class Splitter:
                 output_supply_vars[-1] == Belt.max_belt_val,
                 z3.And(
                     output_supply_vars[-1] > output_demand_vars[-1],
-                    output_pushing_vars[-1] is False,
+                    output_pushing_vars[-1] == False,  # noqa: E712
                 ),
             ),
         )
@@ -212,7 +212,7 @@ class Splitter:
                 ),
                 z3.And(
                     priority_belt_supply_var == total_input_supply_var,
-                    priority_belt_pushing_var is False,
+                    priority_belt_pushing_var == False,  # noqa: E712
                 ),
             )
 
@@ -263,8 +263,8 @@ class Splitter:
                     min_output_demand_var * num_outputs >= total_input_supply_var,
                     z3.And(
                         output_supply_vars[0] == output_supply_vars[-1],
-                        output_pushing_vars[0] is False,
-                        output_pushing_vars[-1] is False,
+                        output_pushing_vars[0] == False,  # noqa: E712
+                        output_pushing_vars[-1] == False,  # noqa: E712
                     ),
                     uneven_supply_cond,
                 ),
