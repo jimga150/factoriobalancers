@@ -295,7 +295,7 @@ class BPEntity:
             self.name = self.name.replace(self.level.prefix(), "")
         else:
             raise RuntimeError(f"Invalid level conversion from {self.level.name} to {level.name}")
-        
+
         self.level = level
 
     def to_entity_dict(

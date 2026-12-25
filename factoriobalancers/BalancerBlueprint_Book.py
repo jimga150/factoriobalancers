@@ -74,7 +74,7 @@ def make_NxN(
 
     if len(balancer_blueprint_strs) == 0:
         balancer_blueprint_strs = get_blueprint_strs_from(balancer_folder)
-    
+
     if cached_bp_name in balancer_blueprint_strs:
         logger.debug(f"Found cached blueprint for {cached_bp_name}")
         ans = BalancerBlueprint.BalancerBlueprint.from_bp_str(
