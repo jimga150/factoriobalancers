@@ -37,20 +37,12 @@ def make_NxN(num_ios: int) -> BalancerNetwork:
         ans = make1x1()
     elif num_ios == 2:
         ans = make_2x2()
-    else:
-        # find the lowest even number A that is greater than or equal to num_ios
-        # Make an AxA balancer, use that as a baseline
-        # this will consist of two A/2 size balancers combined side by side
-        A = num_ios
-        if num_ios % 2:
-            A += 1
-
-        ans = make_NxN(int(A / 2))
-
+    elif num_ios % 2 == 0:
+        ans = make_NxN(num_ios // 2)
         ans = BalancerNetwork.combine_sidebyside(ans)
-
-        # loopback remaining I/Os
-        ans.loopback_ios(A - num_ios)
+    else:
+        ans = make_NxN(num_ios + 1)
+        ans.loopback_ios(1)
 
     assert ans.get_num_inputs() == ans.get_num_outputs()
     assert ans.get_num_inputs() == num_ios
