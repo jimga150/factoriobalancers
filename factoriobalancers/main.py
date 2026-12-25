@@ -10,15 +10,10 @@ from factoriobalancers.Belt import ColorStrategy
 
 logger = common.setup_logger(__name__)
 
-# TODO: convert interchange renders to new webp files 
 # TODO: make balancer blueprints
-#   TODO: add balancer book balancers to use as cache, and to improve results
-#       TODO: need NxNs marked with NxM_<level>, where <level> is normal, fast, express, or turbo
-#               Store these as txt files with the BP string
-#       TODO: make utility to convert these to rendered blueprints
-#       TODO: group this with the interchange maker under a utilities file
 #   TODO: generate TU balancers
 #   TODO: generate universal NxM balancers by applying universal method to NxM balancers
+# TODO: make loopback algorithm check for ability to use undergrounds to path through without adding height
 # TODO: make redistributors (just TU, no balance necessary)
 # TODO: generate balancer networks
 #   TODO: generate TU balancers
@@ -29,6 +24,7 @@ logger = common.setup_logger(__name__)
 # TODO: make actual UI
 #   TODO: make buttons to start proofs
 # TODO: make it more obvious why a blank image is blank (FactorioNotFoundException)
+# TODO: cache NxM balancers?
 
 
 def main():
