@@ -310,7 +310,7 @@ class BalancerBlueprint:
 
             if len(sat_bps) == 0:
                 raise NoSolutionsException(
-                    f"SBS: no {align_name} alignment solution found for width = {w}"
+                    f"SBS: no {align_name} alignment solutions found for width <= {max_align_width} (aligning {len(in_y_coords)} I/Os)"
                 )
 
             bp_str = blueprint.blueprint_encode(
