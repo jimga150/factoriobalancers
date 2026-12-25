@@ -14,7 +14,7 @@ blueprint_book_folder = Path("blueprint_book")
 
 interchange_folder = blueprint_book_folder / "interchanges"
 balancer_folder = blueprint_book_folder / "balancers"
-test_bp_folder = blueprint_book_folder / "tests"
+test_bp_folder = blueprint_book_folder / "testing"
 
 all_blueprint_folders = [
     interchange_folder,

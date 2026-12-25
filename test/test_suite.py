@@ -164,8 +164,8 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
     def test_bp_network(self):
 
         bp_net_pairs = [
-            ("3-1 TU", self.balancer31),
-            ("4x4 TU", self.balancer44TU),
+            ("3_1_TU", self.balancer31),
+            ("4x4_TU", self.balancer44TU),
         ]
 
         blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
@@ -176,7 +176,7 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
                     blueprint_strs[bp_name]
                 )
                 BluePrintRenderer.renderBpToFile(bp, bp_name + "_bp")
-                bp_net, net_map = bp.get_network()
+                bp_net, _ = bp.get_network()
 
                 if common.debug:
                     bp_net.render(bp_name + "_derived")
