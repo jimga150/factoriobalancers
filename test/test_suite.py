@@ -90,7 +90,7 @@ class BalancerNetworkTests(unittest.TestCase):
     ):
 
         if len(name) > 0:
-            name += " "
+            name += ": "
 
         with self.subTest(msg=f"{name}Partially TU"):
             self.assertEqual(ptu, BalancerProofs.partially_tu_proof(balancer))
