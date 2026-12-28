@@ -16,8 +16,7 @@ logger = common.setup_logger(__name__)
 # TODO: make loopback algorithm check for ability to use undergrounds to path through without adding height
 # TODO: make redistributors (just TU, no balance necessary)
 # TODO: generate balancer networks
-#   TODO: generate TU balancers
-#   TODO: generate universal NxM balancers by applying universal method to NxM balancers
+#   TODO: fix bugs with universal proofs
 # TODO: add blueprint -> network conversion (network parsing)
 #   TODO: handle belt weaving
 #   TODO: handle lane interactions
