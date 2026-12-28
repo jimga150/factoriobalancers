@@ -190,9 +190,10 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
 
     def test_NxN(self):
         max_n = 8
-        for tu in (False, True):
-            for n in range(1, max_n + 1):
-                self.make_runtest_NxM_balancer(n, n, tu)
+        for universal in (False, True):
+            for tu in (False, True):
+                for n in range(1, max_n + 1):
+                    self.make_runtest_NxM_balancer(n, n, tu, universal)
 
     def test_NxM(self):
         max_in = 6
@@ -203,10 +204,10 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
                     self.make_runtest_NxM_balancer(num_inputs, num_outputs, tu)
 
     def test_play(self):
-        self.make_runtest_NxM_balancer(1, 3, True)
+        self.make_runtest_NxM_balancer(5, 5, False, True)
 
-    def make_runtest_NxM_balancer(self, num_inputs: int, num_outputs: int, tu: bool = False):
-        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu)
+    def make_runtest_NxM_balancer(self, num_inputs: int, num_outputs: int, tu: bool = False, universal: bool = False):
+        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu, universal)
         self.runtest_balancer(
             balancer,
             True,
@@ -215,10 +216,10 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
             or num_outputs == 1
             or tu,
             True,
-            num_inputs <= 2,
+            num_inputs <= 2 or universal,
             True,
-            num_outputs <= 2,
-            f"{num_inputs}x{num_outputs}{' TU' if tu else ''}",
+            num_outputs <= 2 or universal,
+            f"{num_inputs}x{num_outputs}{' TU' if tu else ''}{' Universal' if universal else ''}",
         )
 
 

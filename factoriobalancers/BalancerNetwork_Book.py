@@ -6,12 +6,12 @@ from factoriobalancers.Node import Node
 logger = common.setup_logger(__name__)
 
 
-def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False) -> BalancerNetwork:
+def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False, universal: bool = False) -> BalancerNetwork:
 
     logger.info(f"Making {num_inputs}x{num_outputs} {'TU ' if tu else ''}balancer")
 
     if num_inputs == num_outputs:
-        return make_NxN(num_inputs, tu)
+        return make_NxN(num_inputs, tu, universal)
 
     if num_inputs == 1 or num_outputs == 1:
         upstream_tu = False
@@ -28,6 +28,11 @@ def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False) -> BalancerNet
 
     ans = BalancerNetwork.combine_endtoend(upstream, downstream)
 
+    if universal:
+        logger.info("Making rebalancer")
+        rebalancer = make_NxM(num_outputs, num_inputs, False, False)
+        ans = BalancerNetwork.make_tap_loop(ans, rebalancer)
+
     ans.opt_loop_flow()
 
     assert ans.get_num_inputs() == num_inputs
@@ -36,7 +41,7 @@ def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False) -> BalancerNet
     return ans
 
 
-def make_NxN(num_ios: int, tu: bool = False) -> BalancerNetwork:
+def make_NxN(num_ios: int, tu: bool = False, universal: bool = False) -> BalancerNetwork:
     logger.info(f"Making {num_ios}x{num_ios} {'TU ' if tu else ''}balancer")
 
     if num_ios == 0:
@@ -53,6 +58,15 @@ def make_NxN(num_ios: int, tu: bool = False) -> BalancerNetwork:
     else:
         ans = make_NxN(num_ios + 1, tu)
         ans.loopback_ios(1)
+
+    if universal:
+        if tu:
+            logger.info("Making rebalancer")
+            rebalancer = make_NxN(num_ios, False, False)
+        else:
+            logger.info("Copying as rebalancer")
+            rebalancer = ans
+        ans = BalancerNetwork.make_tap_loop(ans, rebalancer)
 
     assert ans.get_num_inputs() == ans.get_num_outputs()
     assert ans.get_num_inputs() == num_ios
