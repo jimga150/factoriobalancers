@@ -190,36 +190,39 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
 
     def test_NxN(self):
         max_n = 8
-        for universal in (False, True):
-            for tu in (False, True):
-                for n in range(1, max_n + 1):
-                    self.make_runtest_NxM_balancer(n, n, tu, universal)
+        for bc in BalancerNetwork_Book.BalancerClass:
+            for n in range(1, max_n + 1):
+                self.make_runtest_NxM_balancer(n, n, bc)
 
     def test_NxM(self):
         max_in = 6
         max_out = 6
-        for tu in (False, True):
+        for bc in BalancerNetwork_Book.BalancerClass:
             for num_inputs in range(1, max_in + 1):
                 for num_outputs in range(1, max_out + 1):
-                    self.make_runtest_NxM_balancer(num_inputs, num_outputs, tu)
+                    self.make_runtest_NxM_balancer(num_inputs, num_outputs, bc)
 
     def test_play(self):
-        self.make_runtest_NxM_balancer(5, 5, False, True)
+        self.make_runtest_NxM_balancer(1, 6, BalancerNetwork_Book.BalancerClass.UNIVERSAL)
 
-    def make_runtest_NxM_balancer(self, num_inputs: int, num_outputs: int, tu: bool = False, universal: bool = False):
-        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu, universal)
+    def make_runtest_NxM_balancer(
+            self,
+            num_inputs: int,
+            num_outputs: int,
+            balancer_class: BalancerNetwork_Book.BalancerClass = BalancerNetwork_Book.BalancerClass.REGULAR):
+        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, balancer_class)
         self.runtest_balancer(
             balancer,
             True,
             (num_inputs <= 2 and num_outputs <= 2)
             or num_inputs == 1
             or num_outputs == 1
-            or tu,
+            or balancer_class.value >= BalancerNetwork_Book.BalancerClass.TU.value,
             True,
-            num_inputs <= 2 or universal,
+            num_inputs <= 2 or balancer_class == BalancerNetwork_Book.BalancerClass.UNIVERSAL,
             True,
-            num_outputs <= 2 or universal,
-            f"{num_inputs}x{num_outputs}{' TU' if tu else ''}{' Universal' if universal else ''}",
+            num_outputs <= 2 or balancer_class == BalancerNetwork_Book.BalancerClass.UNIVERSAL,
+            f"{num_inputs}x{num_outputs} {balancer_class}",
         )
 
 

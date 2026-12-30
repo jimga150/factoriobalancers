@@ -1,3 +1,5 @@
+from enum import Enum
+
 from factoriobalancers import common
 from factoriobalancers.BalancerNetwork import BalancerNetwork
 from factoriobalancers.Belt import Belt
@@ -6,31 +8,47 @@ from factoriobalancers.Node import Node
 logger = common.setup_logger(__name__)
 
 
-def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False, universal: bool = False) -> BalancerNetwork:
+class BalancerClass(Enum):
+    REGULAR = 0
+    TU = 1
+    UNIVERSAL = 2
 
-    logger.info(f"Making {num_inputs}x{num_outputs} {'TU ' if tu else ''}balancer")
+    def __str__(self):
+        if self == BalancerClass.REGULAR:
+            return "Regular"
+        if self == BalancerClass.TU:
+            return "TU"
+        if self == BalancerClass.UNIVERSAL:
+            return "Universal"
+        raise RuntimeError(f"{self.value} is not stringified")
+
+
+def make_NxM(num_inputs: int, num_outputs: int, balancer_class: BalancerClass = BalancerClass.REGULAR) -> BalancerNetwork:
+
+    logger.info(f"Making {num_inputs}x{num_outputs} {balancer_class} balancer")
 
     if num_inputs == num_outputs:
-        return make_NxN(num_inputs, tu, universal)
+        return make_NxN(num_inputs, balancer_class)
 
-    if num_inputs == 1 or num_outputs == 1:
-        upstream_tu = False
-        downstream_tu = False
-    elif num_inputs > num_outputs:
-        upstream_tu = tu
-        downstream_tu = False
-    else:
-        upstream_tu = False
-        downstream_tu = tu
+    upstream_class = BalancerClass.REGULAR
+    downstream_class = BalancerClass.REGULAR
 
-    upstream = make_NxN(num_inputs, upstream_tu)
-    downstream = make_NxN(num_outputs, downstream_tu)
+    wider_class = BalancerClass.TU if balancer_class == BalancerClass.TU else BalancerClass.REGULAR
+
+    if num_inputs > num_outputs > 1:
+        upstream_class = wider_class
+    
+    if num_outputs > num_inputs > 1:
+        downstream_class = wider_class
+
+    upstream = make_NxN(num_inputs, upstream_class)
+    downstream = make_NxN(num_outputs, downstream_class)
 
     ans = BalancerNetwork.combine_endtoend(upstream, downstream)
 
-    if universal:
-        logger.info("Making rebalancer")
-        rebalancer = make_NxM(num_outputs, num_inputs, False, False)
+    if balancer_class == BalancerClass.UNIVERSAL:
+        logger.info("Making TU rebalancer")
+        rebalancer = make_NxM(num_outputs, num_inputs, BalancerClass.TU)
         ans = BalancerNetwork.make_tap_loop(ans, rebalancer)
 
     ans.opt_loop_flow()
@@ -41,8 +59,8 @@ def make_NxM(num_inputs: int, num_outputs: int, tu: bool = False, universal: boo
     return ans
 
 
-def make_NxN(num_ios: int, tu: bool = False, universal: bool = False) -> BalancerNetwork:
-    logger.info(f"Making {num_ios}x{num_ios} {'TU ' if tu else ''}balancer")
+def make_NxN(num_ios: int, balancer_class: BalancerClass = BalancerClass.REGULAR) -> BalancerNetwork:
+    logger.info(f"Making {num_ios}x{num_ios} {balancer_class} balancer")
 
     if num_ios == 0:
         ans = BalancerNetwork()
@@ -53,19 +71,15 @@ def make_NxN(num_ios: int, tu: bool = False, universal: bool = False) -> Balance
     elif num_ios % 2 == 0:
         ans = make_NxN(num_ios // 2)
         ans = BalancerNetwork.combine_sidebyside(ans)
-        if tu and num_ios > 2:
+        if balancer_class == BalancerClass.TU and num_ios > 2:
             ans = BalancerNetwork.combine_endtoend(ans)
     else:
-        ans = make_NxN(num_ios + 1, tu)
+        ans = make_NxN(num_ios + 1, balancer_class)
         ans.loopback_ios(1)
 
-    if universal:
-        if tu:
-            logger.info("Making rebalancer")
-            rebalancer = make_NxN(num_ios, False, False)
-        else:
-            logger.info("Copying as rebalancer")
-            rebalancer = ans
+    if balancer_class == BalancerClass.UNIVERSAL:
+        logger.info("Making TU rebalancer")
+        rebalancer = make_NxN(num_ios, BalancerClass.TU)
         ans = BalancerNetwork.make_tap_loop(ans, rebalancer)
 
     assert ans.get_num_inputs() == ans.get_num_outputs()
