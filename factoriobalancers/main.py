@@ -17,6 +17,7 @@ logger = common.setup_logger(__name__)
 # TODO: make redistributors (just TU, no balance necessary)
 # TODO: generate balancer networks
 #   TODO: fix bugs with universal proofs
+#   TODO: generalize IO saturation expressions and common TU/partial TU stuff
 # TODO: add blueprint -> network conversion (network parsing)
 #   TODO: handle belt weaving
 #   TODO: handle lane interactions
