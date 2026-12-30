@@ -113,8 +113,8 @@ class BalancerBlueprint:
             f"Making blueprint straight from network: {network.get_num_inputs()}x{network.get_num_outputs()}"
         )
 
-        if network.get_num_internal_nodes() > 15:
-            raise RuntimeError(f"Too many nodes in network: {len(network.nodes)}")
+        if network.get_num_internal_belts() > 20:
+            raise RuntimeError(f"Too many belts in network: {len(network.nodes)}")
 
         if common.debug:
             network.render("desired_network")
