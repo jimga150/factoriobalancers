@@ -617,9 +617,12 @@ class BalancerNetwork:
 
         return self.z3solver
 
-    def set_to_model(self):
-        solver = self.get_solver()
-        model = solver.model()
+    def set_to_model(self, model: Optional[z3.ModelRef] = None):
+
+        if model is None:
+            solver = self.get_solver()
+            model = solver.model()
+        
         logger.debug("Full model:")
         for assignment in model:
             logger.debug(f"{str(assignment)} = {model[assignment]}")

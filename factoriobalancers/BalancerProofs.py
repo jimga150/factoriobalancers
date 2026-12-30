@@ -30,11 +30,15 @@ def debug_proof(
         # for a in z3solver.assertions():
         #     balancer.logger.debug(a)
 
-        logger.debug(f"{condition_name} Counterexample:")
+        logger.debug(f"{condition_name} Counterexamples:")
 
-        balancer.set_to_model()
+        models = all_solns_fixed_exts(balancer)
 
-        balancer.render_all_methods(f"{condition_name} Counterexample")
+        for i, model in enumerate(models):
+
+            balancer.set_to_model(model)
+
+            balancer.render_all_methods(f"{condition_name} Counterexample {i}")
 
         # # calculate balance of this counterexample, locking the supply of inputs and demand of outputs in place.
         # balancer.calc_balance(io_preset=True)
@@ -45,28 +49,6 @@ def debug_proof(
         z3solver.pop()
         z3solver.push()
 
-        # balancer.logger.debug(f"Assertions:")
-        # for a in z3solver.assertions():
-        #     balancer.logger.debug(a)
-
-        # outputs = balancer.get_outputs()
-        # inputs = balancer.get_inputs()
-        #
-        # for i in range(len(outputs)):
-        #     belt = outputs[i]
-        #     if i < len(outputs) / 2:
-        #         z3solver.assert_and_track(belt.demand_var() == 1, f"{str(belt.dest)}_d_1")
-        #     else:
-        #         z3solver.assert_and_track(belt.demand_var() == 0, f"{str(belt.dest)}_d_0")
-        #
-        # for i in range(len(inputs)):
-        #     belt = inputs[i]
-        #     if i < len(inputs) / 2:
-        #         z3solver.assert_and_track(belt.supply_var() == 0, f"{str(belt.source)}_s_0")
-        #     else:
-        #         z3solver.assert_and_track(belt.supply_var() == 1, f"{str(belt.source)}_s_1")
-
-        # z3solver.assert_and_track(total_throughput_var == exp_full_throughput_rate_var, "can_be_TU")
         sat_check = z3solver.check()
 
         if sat_check == z3.sat:
@@ -81,6 +63,53 @@ def debug_proof(
                 logger.debug(a)
 
     z3solver.pop()
+
+
+def all_solns_fixed_exts(balancer: BalancerNetwork) -> list[z3.ModelRef]:
+
+    solver = balancer.get_solver()
+
+    solver.push()
+
+    models = []
+
+    max_model_count = 3
+
+    while True:
+        result = solver.check()
+
+        if result == z3.unknown:
+            logger.error(f"check() returned unknown. Reason:\n{solver.reason_unknown()}")
+            break
+
+        if result == z3.unsat:
+            break
+
+        model = solver.model()
+
+        models.append(model)
+
+        logger.debug(f"{len(models)} models found")
+
+        if len(models) >= max_model_count:
+            logger.debug(f"Reached maximum model count of {max_model_count}, stopping here")
+            break
+
+        if len(models) == 1:
+            solver.add(z3.And([b.supply_var() == model[b.supply_var()] for b in balancer.get_inputs()]))
+            solver.add(z3.And([b.demand_var() == model[b.demand_var()] for b in balancer.get_outputs()]))
+
+        solver.add(z3.Or([
+            z3.Or(
+                b.flow_var() != model[b.flow_var()],
+                b.backpressure_var() != model[b.backpressure_var()]
+            )
+            for b in balancer.get_internal_belts()
+        ]))
+
+    solver.pop()
+
+    return models
 
 
 # raynquist refers to this as "regular"
