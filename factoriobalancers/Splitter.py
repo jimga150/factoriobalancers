@@ -67,11 +67,17 @@ class Splitter:
         # if either input has backpressure, then it must be due to all outputs being flow capped (important distinction)
         #   e.g. belts only get backpressure if there's nowhere to put the remaining flow (could be from belt limits)
         #   this has nothing to do with an input being at its belt limit, since that limit only exists in the belt and isnt seen downstream of it
-        # also, if both outputs are flow capped, then one input must also have backpressure
+        solver.assert_and_track(
+            z3.Implies(z3.Or(input_backpressure_vars), z3.And(output_flow_capped_vars)),
+            f"{str(self)}_in_any_b_impl_all_out_c",
+        )
+
+        input_flow_capped_vars = [belt.flow_capped_var() for belt in self.inputs]
+        # if both outputs are flow capped, then one input must also be flow capped
         #   otherwise why would the outputs both be capped
         solver.assert_and_track(
-            z3.Or(input_backpressure_vars) == z3.And(output_flow_capped_vars),
-            f"{str(self)}_in_any_b_eq_all_out_c",
+            z3.Implies(z3.And(output_flow_capped_vars), z3.Or(input_flow_capped_vars)),
+            f"{str(self)}_all_out_c_impl_any_in_c",
         )
 
         if num_inputs == 2:
