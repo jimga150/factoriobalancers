@@ -30,11 +30,10 @@ class Splitter:
     def __str__(self):
         return str(self.node)
 
-    def get_output_demand(self) -> float:
-        return sum([x.demand for x in self.outputs])
-
-    def get_input_demand(self) -> float:
-        return sum([x.demand for x in self.inputs])
+    def get_flow(self) -> float:
+        if self.is_input_proxy():
+            return self.outputs[0].flow
+        return sum([x.flow for x in self.outputs])
 
     def is_input_proxy(self):
         return self.node.is_input
@@ -43,230 +42,101 @@ class Splitter:
         return self.node.is_output
 
     def populate_solver(self, solver: z3.Solver):
+
         if self.is_input_proxy() or self.is_output_proxy():
             logger.debug("Proxy, skipping...")
             return
 
+        logger.debug("Internal Splitter")
+
         num_inputs = len(self.inputs)
         num_outputs = len(self.outputs)
 
-        input_demand_vars = [belt.demand_var() for belt in self.inputs]
-        output_demand_vars = [belt.demand_var() for belt in self.outputs]
-        total_output_demand_var = z3.Sum(output_demand_vars)
+        total_input_flow_var = z3.Sum([belt.flow_var() for belt in self.inputs])
+        total_output_flow_var = z3.Sum([belt.flow_var() for belt in self.outputs])
+
+        # total input flow = total output flow
         solver.assert_and_track(
-            z3.Sum(input_demand_vars)
-            == common.z3realMin(
-                total_output_demand_var, num_inputs * Belt.max_belt_val
-            ),
-            f"{str(self)}_d_io_eq",
+            z3.Sum(total_input_flow_var) == total_output_flow_var,
+            f"{str(self)}_f_io_eq",
         )
 
-        input_supply_vars = [belt.supply_var() for belt in self.inputs]
-        output_supply_vars = [belt.supply_var() for belt in self.outputs]
-        total_input_supply_var = z3.Sum(input_supply_vars)
-        # removed because supply will now be created to force backpressure
+        input_backpressure_vars = [belt.backpressure_var() for belt in self.inputs]
+        output_flow_capped_vars = [belt.flow_capped_var() for belt in self.outputs]
+
+        # if either input has backpressure, then it must be due to all outputs being flow capped (important distinction)
+        #   e.g. belts only get backpressure if there's nowhere to put the remaining flow (could be from belt limits)
+        #   this has nothing to do with an input being at its belt limit, since that limit only exists in the belt and isnt seen downstream of it
+        # also, if both outputs are flow capped, then one input must also have backpressure
+        #   otherwise why would the outputs both be capped
         solver.assert_and_track(
-            common.z3realMin(total_input_supply_var, num_outputs * Belt.max_belt_val)
-            == z3.Sum(output_supply_vars),
-            f"{str(self)}_s_io_eq",
+            z3.Or(input_backpressure_vars) == z3.And(output_flow_capped_vars),
+            f"{str(self)}_in_any_b_eq_all_out_c",
         )
 
-        output_pushing_vars = [belt.pushing_var() for belt in self.outputs]
-        input_virtual_supply_vars = [belt.virtual_supply_var() for belt in self.inputs]
-        total_input_virtual_supply_var = z3.Sum(input_virtual_supply_vars)
+        if num_inputs == 2:
 
-        # -------------------------------------------------------------
-        # Handle demand of inputs
-        # -------------------------------------------------------------
+            has_priority_input = any([x.dest_priority for x in self.inputs])
 
-        has_priority_input = any([x.dest_priority for x in self.inputs])
+            if has_priority_input:
+                logger.debug("Has priority input")
+                # if the priority input has backpressure, the other one must be at 0
+                # other necessary properties result from flow IO equality
+                priority_belt = next(x for x in self.inputs if x.dest_priority)
+                nonpriority_belt = next(x for x in self.inputs if not x.dest_priority)
+                solver.assert_and_track(
+                    z3.Implies(priority_belt.backpressure_var(), nonpriority_belt.flow_var() == 0),
+                    f"{str(self)}_pri_i"
+                )
+            else:
+                logger.debug("No priority input")
+                # an input with backpressure must flow at least as much as the other input
+                # note this isnt "flow cap"--we're talking about the backpressure from the splitter.
+                # from the splitter's perspective, the max flow of an input is an upstream constraint and not something it has to curtail to
+                for in1_idx, in2_idx in [(0, 1), (1, 0)]:
+                    in1 = self.inputs[in1_idx]
+                    in2 = self.inputs[in2_idx]
+                    solver.assert_and_track(
+                        z3.Implies(in1.backpressure_var(), in1.flow_var() >= in2.flow_var()),
+                        f"{str(self)}_{in1}_nonpri_i_b_impl_f_min",
+                    )
 
-        no_backpressure = z3.And(
-            z3.If(
-                input_supply_vars[0] == Belt.max_belt_val,
-                input_demand_vars[0] == Belt.max_belt_val,
-                input_demand_vars[0] > input_virtual_supply_vars[0],
-            ),
-            z3.If(
-                input_supply_vars[-1] == Belt.max_belt_val,
-                input_demand_vars[-1] == Belt.max_belt_val,
-                input_demand_vars[-1] > input_virtual_supply_vars[-1],
-            ),
-        )
-
-        if has_priority_input:
-            logger.debug("Has priority input")
-
-            # overall equation:
-            # if total_demand > total_virtual_supply:
-            #   both demands > their supply
-            # else
-            #   priority input demand = min(total demand, pri supply)
-            #   (demand of other input derivable from self _d_io_eq rule)
-
-            priority_belt = next(x for x in self.inputs if x.dest_priority)
-            priority_belt_demand_var = priority_belt.demand_var()
-            priority_belt_supply_var = priority_belt.supply_var()
-
-            solver.assert_and_track(
-                z3.If(
-                    total_output_demand_var > total_input_virtual_supply_var,
-                    no_backpressure,
-                    priority_belt_demand_var
-                    == common.z3realMin(
-                        total_output_demand_var, priority_belt_supply_var
-                    ),
-                ),
-                f"{str(self)}_pri_i",
-            )
+                # if the input flows are equal, their backpressure statuses must also be equal
+                solver.assert_and_track(
+                    z3.Implies(self.inputs[0].flow_var() == self.inputs[1].flow_var(), self.inputs[0].backpressure_var() == self.inputs[1].backpressure_var()),
+                    f"{str(self)}_nonpri_i_f_eq_impl_b_eq",
+                )
 
         else:
-            logger.debug("No priority input")
+            assert num_inputs == 1
+            logger.debug("Only one input connected, skipping input relational rules")
 
-            # overall equation:
-            # if min_virtual_supply * num_enabled_inputs >= total_demand:
-            #   apply backpressure evenly
-            # elif total_supply > total_demand:
-            #   (uneven backpressure):
-            #   (belt with min input)'s demand = its supply
-            #   other belt demand = total demand - former's demand
-            # else (no backpressure)
-            #   both demands > their supply
+        if num_outputs == 2:
 
-            min_virtual_input_supply_var = common.z3realMin(
-                input_virtual_supply_vars[0], input_virtual_supply_vars[-1]
-            )
+            has_priority_output = any(x.source_priority for x in self.outputs)
 
-            uneven_backpressure = z3.And(
-                input_demand_vars[0] <= input_virtual_supply_vars[0],
-                input_demand_vars[-1] <= input_virtual_supply_vars[-1],
-                input_demand_vars[0] >= min_virtual_input_supply_var,
-                input_demand_vars[-1] >= min_virtual_input_supply_var,
-            )
-
-            uneven_backpressure_cond = z3.If(
-                total_input_supply_var >= total_output_demand_var,
-                uneven_backpressure,
-                no_backpressure,
-            )
-
-            to_add = z3.If(
-                min_virtual_input_supply_var * num_inputs >= total_output_demand_var,
-                input_demand_vars[0] == input_demand_vars[-1],
-                uneven_backpressure_cond,
-            )
-
-            logger.debug(f"to_add: {str(to_add)}")
-
-            solver.assert_and_track(to_add, f"{str(self)}_nonpri_i")
-
-        # -------------------------------------------------------------
-        # Handle supply of outputs
-        # -------------------------------------------------------------
-
-        has_priority_output = any(x.source_priority for x in self.outputs)
-
-        # both supply > their demands
-        both_backpressure = z3.And(
-            # oversupply on both outputs
-            z3.If(
-                output_demand_vars[0] == Belt.max_belt_val,
-                output_supply_vars[0] == Belt.max_belt_val,
-                z3.And(
-                    output_supply_vars[0] > output_demand_vars[0],
-                    output_pushing_vars[0] == False,  # noqa: E712
-                ),
-            ),
-            z3.If(
-                output_demand_vars[-1] == Belt.max_belt_val,
-                output_supply_vars[-1] == Belt.max_belt_val,
-                z3.And(
-                    output_supply_vars[-1] > output_demand_vars[-1],
-                    output_pushing_vars[-1] == False,  # noqa: E712
-                ),
-            ),
-        )
-
-        if has_priority_output:
-            logger.debug("Has priority output")
-
-            # overall equation:
-            # if total_supply > total_demand:
-            #   both supply > their demands
-            # if priority demand < total flow (nonpriority output overflow):
-            #   pressure on priority belt (oversupply)
-            #   rest to nonpriority belt (by flow equality rule)
-            # else (only priority output flowing)
-            #   priority output supply = total flow
-
-            priority_belt = next(x for x in self.outputs if x.source_priority)
-            priority_belt_supply_var = priority_belt.supply_var()
-            priority_belt_demand_var = priority_belt.demand_var()
-            priority_belt_pushing_var = priority_belt.pushing_var()
-
-            one_or_no_backpressure = z3.If(
-                priority_belt_demand_var < total_input_supply_var,
-                z3.And(
-                    priority_belt_supply_var == priority_belt_demand_var,
-                    priority_belt_pushing_var,
-                ),
-                z3.And(
-                    priority_belt_supply_var == total_input_supply_var,
-                    priority_belt_pushing_var == False,  # noqa: E712
-                ),
-            )
-
-            solver.assert_and_track(
-                z3.If(
-                    total_input_supply_var > total_output_demand_var,
-                    both_backpressure,
-                    one_or_no_backpressure,
-                ),
-                f"{str(self)}_pri_o",
-            )
+            if has_priority_output:
+                logger.debug("Has priority output")
+                # if the priority output isnt capped, the other one must be at 0
+                # other necessary properties result from flow IO equality
+                priority_belt = next(x for x in self.outputs if x.source_priority)
+                nonpriority_belt = next(x for x in self.outputs if not x.source_priority)
+                solver.assert_and_track(
+                    z3.Implies(priority_belt.flow_capped_var() == False, nonpriority_belt.flow_var() == 0),  # noqa: E712
+                    f"{str(self)}_pri_o"
+                )
+            else:
+                logger.debug("No priority output")
+                # an output whose flow is not capped flows at least as much as the other output
+                # can't use backpressure, since outputs may have different flow maximums
+                for out1_idx, out2_idx in [(0, 1), (1, 0)]:
+                    out1 = self.outputs[out1_idx]
+                    out2 = self.outputs[out2_idx]
+                    solver.assert_and_track(
+                        z3.Implies(out1.flow_capped_var() == False, out1.flow_var() >= out2.flow_var()),  # noqa: E712
+                        f"{str(self)}_{out1}_nonpri_o",
+                    )
 
         else:
-            logger.debug("No priority output")
-
-            # overall equation:
-            # if min_demand * num_enabled_outputs >= total_supply (no backpressure on either):
-            #   apply supply evenly
-            # elif total_supply < total_demand (backpressure on one):
-            #   (belt with min demand)'s supply > its demand
-            #   other belt supply = total flow - former's demand
-            # else (backpressure necessary from both outputs)
-            #   both supply > their demands
-
-            min_output_demand_var = common.z3realMin(
-                output_demand_vars[0], output_demand_vars[-1]
-            )
-
-            uneven_supply = z3.And(
-                output_supply_vars[0] <= output_demand_vars[0],
-                output_supply_vars[-1] <= output_demand_vars[-1],
-                output_supply_vars[0] >= min_output_demand_var,
-                output_supply_vars[-1] >= min_output_demand_var,
-                output_pushing_vars[0]
-                == (output_demand_vars[0] == min_output_demand_var),
-                output_pushing_vars[-1]
-                == (output_demand_vars[-1] == min_output_demand_var),
-            )
-
-            uneven_supply_cond = z3.If(
-                total_input_supply_var <= total_output_demand_var,
-                uneven_supply,
-                both_backpressure,
-            )
-
-            solver.assert_and_track(
-                z3.If(
-                    min_output_demand_var * num_outputs >= total_input_supply_var,
-                    z3.And(
-                        output_supply_vars[0] == output_supply_vars[-1],
-                        output_pushing_vars[0] == False,  # noqa: E712
-                        output_pushing_vars[-1] == False,  # noqa: E712
-                    ),
-                    uneven_supply_cond,
-                ),
-                f"{str(self)}_nonpri_o",
-            )
+            assert num_outputs == 1
+            logger.debug("Only one output connected, skipping output relational rules")

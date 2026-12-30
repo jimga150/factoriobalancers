@@ -124,31 +124,19 @@ def partially_tu_proof(balancer: BalancerNetwork) -> bool:
     # the balancer is not even partially TU
 
     # make symbol for if all inputs are saturated (we may or may not care)
-    input_all_saturated_expr = True
-    for belt in balancer.get_inputs():
-        demand_var = belt.demand_var()
-        supply_var = belt.supply_var()
-        input_all_saturated_expr = z3.And(
-            input_all_saturated_expr, demand_var <= supply_var
-        )
+    inputs_saturated_exprs = [belt.flow_var() == belt.supply_var() for belt in balancer.get_inputs()]
 
     input_all_saturated_var = z3.Bool("input_all_saturated")
     z3solver.assert_and_track(
-        input_all_saturated_var == input_all_saturated_expr, "input_all_saturated_expr"
+        input_all_saturated_var == z3.And(inputs_saturated_exprs), "input_all_saturated_expr"
     )
 
     # make symbol for if all outputs are saturated (we may or may not care)
-    output_all_saturated_expr = True
-    for belt in balancer.get_outputs():
-        demand_var = belt.demand_var()
-        supply_var = belt.supply_var()
-        output_all_saturated_expr = z3.And(
-            output_all_saturated_expr, demand_var <= supply_var
-        )
+    outputs_saturated_exprs = [belt.flow_var() == belt.demand_var() for belt in balancer.get_outputs()]
 
     output_all_saturated_var = z3.Bool("output_all_saturated")
     z3solver.assert_and_track(
-        output_all_saturated_var == output_all_saturated_expr,
+        output_all_saturated_var == z3.And(outputs_saturated_exprs),
         "output_all_saturated_expr",
     )
 
@@ -177,12 +165,10 @@ def partially_tu_proof(balancer: BalancerNetwork) -> bool:
         total_input_supply_var, total_output_demand_var
     )
 
-    total_throughput_var = balancer.total_throughput_var
-
     z3solver.push()
 
     z3solver.assert_and_track(
-        total_throughput_var != exp_full_throughput_rate_var, "non_TU"
+        balancer.total_throughput_var != exp_full_throughput_rate_var, "non_TU"
     )
 
     check_result = z3solver.check()
@@ -221,8 +207,6 @@ def tu_proof(balancer: BalancerNetwork) -> bool:
         "exp_full_throughput_rate_expr",
     )
 
-    # total_throughput_var = balancer.total_throughput_var
-
     z3solver.push()
 
     z3solver.assert_and_track(
@@ -251,25 +235,19 @@ def partially_input_balanced_proof(balancer: BalancerNetwork) -> bool:
     z3solver = balancer.get_solver()
     z3solver.push()
 
-    # if, assuming all inputs are saturated, the demand of each input is always the same
+    # if, assuming all inputs are saturated, the flow of each input is always the same
     # then the balancer is at least partially input balanced
 
-    total_throughput_var = balancer.total_throughput_var
-    num_inputs = balancer.get_num_inputs()
-
-    input_unbalanced_var = False
-
     for belt in balancer.get_inputs():
-        demand_var = belt.demand_var()
-        supply_var = belt.supply_var()
-        z3solver.assert_and_track(demand_var < supply_var, f"{str(belt)}_saturated")
-        input_unbalanced_var = z3.Or(
-            input_unbalanced_var, demand_var != total_throughput_var / num_inputs
-        )
+        z3solver.assert_and_track(belt.flow_capped_var(), f"{belt.varname()}_saturated")
 
     z3solver.push()
 
-    z3solver.assert_and_track(input_unbalanced_var, "input_unbalanced")
+    num_inputs = balancer.get_num_inputs()
+
+    inputs_unbalanced_exprs = [belt.flow_var() != (balancer.total_throughput_var / num_inputs)]
+
+    z3solver.assert_and_track(z3.And(inputs_unbalanced_exprs), "input_unbalanced")
 
     check_result = z3solver.check()
 
@@ -293,25 +271,11 @@ def input_balanced_proof(balancer: BalancerNetwork) -> bool:
     z3solver = balancer.get_solver()
     z3solver.push()
 
-    # if theres any scenario in which any two input belts have supply > demand != average demand of blocked inputs
+    # if theres any scenario in which any two input belts are capped and flowing at different rates
     # then the balancer is not input balanced
 
-    total_blocked_input_expr = 0
-    num_blocked_inputs_expr = 0
-
-    for belt in balancer.get_inputs():
-        supply_var = belt.supply_var()
-        demand_var = belt.demand_var()
-        total_blocked_input_expr = z3.If(
-            supply_var > demand_var,
-            total_blocked_input_expr + demand_var,
-            total_blocked_input_expr,
-        )
-        num_blocked_inputs_expr = z3.If(
-            supply_var > demand_var,
-            num_blocked_inputs_expr + 1,
-            num_blocked_inputs_expr,
-        )
+    total_blocked_input_expr = z3.Sum([z3.If(belt.flow_capped_var(), belt.flow_var(), 0) for belt in balancer.get_inputs()])
+    num_blocked_inputs_expr = z3.Sum([z3.If(belt.flow_capped_var(), 1, 0) for belt in balancer.get_inputs()])
 
     num_blocked_inputs_var = z3.Real("num_blocked_inputs")
     z3solver.assert_and_track(
@@ -324,20 +288,18 @@ def input_balanced_proof(balancer: BalancerNetwork) -> bool:
         "total_blocked_input_assert",
     )
 
-    input_unbalanced_var = False
+    input_unbalanced_expr = z3.Or([
+        z3.And(belt.flow_capped_var(), belt.flow_var() != (total_blocked_input_var / num_blocked_inputs_var))
+        for belt in balancer.get_inputs()
+    ])
 
-    for belt in balancer.get_inputs():
-        supply_var = belt.supply_var()
-        demand_var = belt.demand_var()
-        input_unbalanced_var = z3.Or(
-            input_unbalanced_var,
-            z3.And(
-                supply_var > demand_var,
-                demand_var != total_blocked_input_var / num_blocked_inputs_var,
-            ),
-        )
+    input_unbalanced_var = z3.Bool("input_unbalanced")
 
-    z3solver.assert_and_track(input_unbalanced_var, "input_unbalanced")
+    z3solver.assert_and_track(input_unbalanced_var == input_unbalanced_expr, "input_unbalanced_expr")
+
+    z3solver.push()
+
+    z3solver.assert_and_track(input_unbalanced_var, "input_unbalanced_assert")
 
     check_result = z3solver.check()
 
@@ -359,25 +321,26 @@ def partially_output_balanced_proof(balancer: BalancerNetwork) -> bool:
     z3solver = balancer.get_solver()
     z3solver.push()
 
-    # if, assuming all outputs are unblocked, the supply of each output is always the same
+    # if, assuming all outputs are unsaturated (being at the belt cap is OK), the supply of each output is always the same
     # then the balancer is at least partially output balanced
 
-    total_throughput_var = balancer.total_throughput_var
+    for belt in balancer.get_outputs():
+        z3solver.assert_and_track(belt.backpressure_var() == False, f"{belt.varname}_unblocked")  # noqa: E712
+
     num_outputs = balancer.get_num_outputs()
 
-    output_unbalanced_var = False
+    output_unbalanced_expr = z3.Or([
+        belt.flow_var() != (balancer.total_throughput_var / num_outputs)
+        for belt in balancer.get_outputs()
+    ])
 
-    for belt in balancer.get_outputs():
-        demand_var = belt.demand_var()
-        supply_var = belt.supply_var()
-        z3solver.assert_and_track(demand_var > supply_var, f"{str(belt)}_unblocked")
-        output_unbalanced_var = z3.Or(
-            output_unbalanced_var, supply_var != total_throughput_var / num_outputs
-        )
+    output_unbalanced_var = z3.Bool("output_unbalanced")
+
+    z3solver.assert_and_track(output_unbalanced_var == output_unbalanced_expr, "output_unbalanced_expr")
 
     z3solver.push()
 
-    z3solver.assert_and_track(output_unbalanced_var, "output_unbalanced")
+    z3solver.assert_and_track(output_unbalanced_var, "output_unbalanced_assert")
 
     check_result = z3solver.check()
 
@@ -401,40 +364,33 @@ def output_balanced_proof(balancer: BalancerNetwork) -> bool:
     z3solver = balancer.get_solver()
     z3solver.push()
 
-    # if in any scenario, an output has demand > supply != average supply of unblocked outputs
+    # if in any scenario, an output has is unsaturated and different from other unsturated belt flows,
     # then the balancer is not output balanced
 
-    total_unblocked_output_var = 0
-    num_unblocked_outputs_var = 0
+    total_unblocked_output_var = z3.Sum([
+        z3.If(belt.flow_capped_var() == False, belt.flow_var(), 0)  # noqa: E712
+        for belt in balancer.get_outputs()
+    ])
+    num_unblocked_outputs_var = z3.Sum([
+        z3.If(belt.flow_capped_var() == False, 1, 0)  # noqa: E712
+        for belt in balancer.get_outputs()
+    ])
 
-    for belt in balancer.get_outputs():
-        supply_var = belt.supply_var()
-        demand_var = belt.demand_var()
-        total_unblocked_output_var = z3.If(
-            supply_var < demand_var,
-            total_unblocked_output_var + supply_var,
-            total_unblocked_output_var,
+    output_unbalanced_expr = z3.Or([
+        z3.And(
+            belt.flow_capped_var() == False,  # noqa: E712
+            belt.flow_var() != (total_unblocked_output_var / num_unblocked_outputs_var)
         )
-        num_unblocked_outputs_var = z3.If(
-            supply_var < demand_var,
-            num_unblocked_outputs_var + 1,
-            num_unblocked_outputs_var,
-        )
+        for belt in balancer.get_outputs()
+    ])
 
-    output_unbalanced_var = False
+    output_unbalanced_var = z3.Bool("output_unbalanced")
 
-    for belt in balancer.get_outputs():
-        supply_var = belt.supply_var()
-        demand_var = belt.demand_var()
-        output_unbalanced_var = z3.Or(
-            output_unbalanced_var,
-            z3.And(
-                supply_var < demand_var,
-                supply_var != total_unblocked_output_var / num_unblocked_outputs_var,
-            ),
-        )
+    z3solver.assert_and_track(output_unbalanced_var == output_unbalanced_expr, "output_unbalanced_expr")
 
-    z3solver.assert_and_track(output_unbalanced_var, "output_unbalanced")
+    z3solver.push()
+
+    z3solver.assert_and_track(output_unbalanced_var, "output_unbalanced_assert")
 
     check_result = z3solver.check()
 

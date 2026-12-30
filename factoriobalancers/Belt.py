@@ -37,16 +37,13 @@ class Belt(UniqueIDObj):
         # is the destination node prioritizing this input
         self.dest_priority = dest_priority
 
-        # PyCharm gets mad if I don't put these here
-        self.supply = None
-        self.demand = None
-        self.pushing = None
-        self.reset()
+        # used for all belts
+        self.flow = 0
+        self.backpressure = False
 
-    def reset(self):
-        self.demand = 1
+        # used for IOs only
         self.supply = 0
-        self.pushing = 0
+        self.demand = Belt.max_belt_val
 
     def __str__(self):
         return f"{self.source}->{self.dest} ({self.id})"
@@ -57,60 +54,41 @@ class Belt(UniqueIDObj):
     def is_output(self) -> bool:
         return self.dest.is_output
 
+    def flow_capped(self) -> bool:
+        return self.backpressure or self.flow == Belt.max_belt_val 
+
     def varname(self):
         return f"{self.source}_to_{self.dest}_{str(hash(self))[-4:]}"
 
-    def supply_var(self):
-        # as a fraction of the belts total capacity
-        # the rate of items being fed to the belt (or trying to be fed to the belt)
-        return z3.Real(self.varname() + "_s")
-
-    def demand_var(self):
-        # as a fraction of the belts total capacity
-        # the rate of items being voided to the belt (or trying to be voided from the belt)
-        return z3.Real(self.varname() + "_d")
-
-    def pushing_var(self):
-        # true when supply = demand and the input splitter wants to push more flow through this belt
-        return z3.Bool(self.varname() + "_p")
-
     def flow_var(self):
         # as a fraction of the belts total capacity
-        # the actual rate of items moving across the belt
-        return common.z3realMin(self.supply_var(), self.demand_var())
+        # the rate of items flowing through the belt
+        return z3.Real(self.varname() + "_f")
 
-    def virtual_supply_var(self):
-        # add a smidge extra if "pushing" to cause demand to raise if it can
-        return z3.If(
-            self.pushing_var(),
-            self.supply_var() + common.diff_threshold_iter,
-            self.supply_var(),
-        )
+    def backpressure_var(self):
+        # true = destination is pushing back on the flow rate
+        return z3.Bool(self.varname() + "_b")
 
-    def flow(self) -> float:
-        return min(self.demand, self.supply)
-
-    def virtual_supply(self) -> float:
-        return self.supply + common.diff_threshold_iter if self.pushing else self.supply
+    def flow_capped_var(self):
+        # true = flow cannot increase on this belt, either becaue of backpressure or because the flow is at the belt's limit
+        return z3.Bool(self.varname() + "_c")
 
     def get_label(self) -> str:
-        p = "+" if self.pushing else ""
-        return (
-            f"(S: {common.frac_str(self.supply)}{p}, D: {common.frac_str(self.demand)})"
-        )
+        c = "-" if self.flow_capped() else ""
+        s = f"S: {common.frac_str(self.supply)}, " if self.is_input() else ""
+        d = f", D: {common.frac_str(self.demand)}" if self.is_output() else ""
+        return f"({s}F: {common.frac_str(self.flow)}{c}{d})"
 
     def get_color(self, strat: ColorStrategy = ColorStrategy.PRIORITY) -> str:
 
         if strat == ColorStrategy.BACKPRESSURE:
-            if self.demand > self.virtual_supply():
-                return "green"
-            if self.demand < self.virtual_supply():
+            if self.backpressure:
                 return "red"
+            return "green"
 
         if strat == ColorStrategy.FLOW:
-            flow = self.flow()
             hue = (
-                0.5 - 0.5 * flow / Belt.max_belt_val
+                0.5 - 0.5 * self.flow / Belt.max_belt_val
             )  # start at 0.5 (cyan) for 0 flow, move towards 0 (red) as flow increases
             return f"{hue} 0.75 0.75"
 
@@ -123,3 +101,86 @@ class Belt(UniqueIDObj):
                 return "blue"
 
         return "black"
+
+    def supply_var(self):
+        if not self.is_input():
+            raise RuntimeError(f"{self} is not an input belt, and only input belts have supply")
+        return z3.Real(self.varname() + "_s")
+
+    def demand_var(self):
+        if not self.is_output():
+            raise RuntimeError(f"{self} is not an output belt, and only output belts have demand")
+        return z3.Real(self.varname() + "_d")
+
+    def populate_solver(self, solver: z3.Solver):
+
+        if self.is_input():
+            logger.debug("Input belt")
+
+            # supply must be between 0 and max belt val
+            solver.assert_and_track(
+                self.supply_var() >= 0,
+                f"{self.varname()}_s_gte_0",
+            )
+            solver.assert_and_track(
+                self.supply_var() <= Belt.max_belt_val,
+                f"{self.varname()}_s_lte_{Belt.max_belt_val}",
+            )
+
+            # belt must have flow <= supply
+            solver.assert_and_track(
+                self.flow_var() <= self.supply_var(),
+                f"{self.varname()}_f_lte_s",
+            )
+
+            # If flow < supply, belt must have backpressure
+            solver.assert_and_track(
+                z3.Implies(self.flow_var() < self.supply_var(), self.backpressure_var()),
+                f"{self.varname()}_f_lt_s_impl_b",
+            )
+
+        if self.is_output():
+            logger.debug("Output belt")
+
+            # demand must be between 0 and max belt val
+            solver.assert_and_track(
+                self.demand_var() >= 0,
+                f"{self.varname()}_d_gte_0",
+            )
+            solver.assert_and_track(
+                self.demand_var() <= Belt.max_belt_val,
+                f"{self.varname()}_d_lte_{Belt.max_belt_val}",
+            )
+
+            # belt must have flow <= demand
+            solver.assert_and_track(
+                self.flow_var() <= self.demand_var(),
+                f"{self.varname()}_f_lte_d",
+            )
+
+            # we can say the output belt has backpressure, but only if flow == demand
+            solver.assert_and_track(
+                z3.Implies(self.backpressure_var(), self.flow_var() == self.demand_var()),
+                f"{self.varname()}_b_impl_f_eq_d",
+            )
+
+        # cap flow between [0, max val]
+        solver.assert_and_track(
+            self.flow_var() <= Belt.max_belt_val,
+            f"{self.varname()}_f_lte_{Belt.max_belt_val}",
+        )
+        solver.assert_and_track(
+            self.flow_var() >= 0, f"{self.varname()}_f_gte_0"
+        )
+
+        # backpressure and a flow being at the max rate are exclusive states
+        solver.assert_and_track(
+            z3.Implies(self.backpressure_var(), self.flow_var() != Belt.max_belt_val),
+            f"{self.varname()}_b_impl_not_max",
+        )
+
+        # set flow capped expression (backpressure or flow at belt limit)
+        solver.assert_and_track(
+            self.flow_capped_var() == z3.Or(self.backpressure_var(), self.flow_var() == Belt.max_belt_val),
+            f"{self.varname()}_c_expr",
+        )

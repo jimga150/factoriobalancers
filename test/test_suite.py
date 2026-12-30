@@ -245,14 +245,14 @@ class SplitterTests(unittest.TestCase):
     def runtest_splitter(
         self,
         in_supplies: list[float],
-        in_demands: list[float | str],
-        out_supplies: list[float | str],
+        in_flows: list[float | str],
+        out_flows: list[float | str],
         out_demands: list[float],
     ):
 
         self.assertEqual(2, len(in_supplies))
-        self.assertEqual(2, len(in_demands))
-        self.assertEqual(2, len(out_supplies))
+        self.assertEqual(2, len(in_flows))
+        self.assertEqual(2, len(out_flows))
         self.assertEqual(2, len(out_demands))
 
         if common.use_quant_ext_vars:
@@ -281,16 +281,16 @@ class SplitterTests(unittest.TestCase):
         if common.debug:
             test_dbg_name = ""
             test_dbg_name += "[" + (", ".join(str(x) for x in in_supplies)) + "], "
-            test_dbg_name += "[" + (", ".join(str(x) for x in in_demands)) + "], "
-            test_dbg_name += "[" + (", ".join(str(x) for x in out_supplies)) + "], "
+            test_dbg_name += "[" + (", ".join(str(x) for x in in_flows)) + "], "
+            test_dbg_name += "[" + (", ".join(str(x) for x in out_flows)) + "], "
             test_dbg_name += "[" + (", ".join(str(x) for x in out_demands)) + "]"
             self.balancer22.render(test_dbg_name, ColorStrategy.BACKPRESSURE)
 
-        for belt, demand in zip(self.balancer22.get_inputs(), in_demands):
-            self.compareVals(float(belt.demand) / self.denominator, demand)
+        for belt, demand in zip(self.balancer22.get_inputs(), in_flows):
+            self.compareVals(float(belt.flow) / self.denominator, demand)
 
-        for belt, supply in zip(self.balancer22.get_outputs(), out_supplies):
-            self.compareVals(float(belt.supply) / self.denominator, supply)
+        for belt, supply in zip(self.balancer22.get_outputs(), out_flows):
+            self.compareVals(float(belt.flow) / self.denominator, supply)
 
     def compareVals(self, actual: float, expected: float | str):
         if expected == "X":

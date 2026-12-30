@@ -552,31 +552,7 @@ class BalancerNetwork:
 
         for belt in self.belts:
             logger.debug(f"Belt {belt}")
-
-            self.z3solver.assert_and_track(
-                belt.supply_var() <= Belt.max_belt_val,
-                f"{str(belt)}_s_lte_{Belt.max_belt_val}",
-            )
-            self.z3solver.assert_and_track(
-                belt.supply_var() >= 0, f"{str(belt)}_s_gte_0"
-            )
-            self.z3solver.assert_and_track(
-                belt.demand_var() <= Belt.max_belt_val,
-                f"{str(belt)}_d_lte_{Belt.max_belt_val}",
-            )
-            self.z3solver.assert_and_track(
-                belt.demand_var() >= 0, f"{str(belt)}_d_gte_0"
-            )
-
-            self.z3solver.assert_and_track(
-                z3.Implies(belt.pushing_var(), belt.supply_var() == belt.demand_var()),
-                f"{str(belt)}_sat_if_p",
-            )
-
-        for belt in self.get_inputs():
-            self.z3solver.assert_and_track(
-                belt.pushing_var() == False, f"{str(belt)}_p_false"  # noqa: E712
-            )
+            belt.populate_solver(self.z3solver)
 
         for node in self.nodes:
             try:
@@ -627,9 +603,12 @@ class BalancerNetwork:
         for assignment in model:
             logger.debug(f"{str(assignment)} = {model[assignment]}")
         for belt in self.belts:
-            belt.supply = float(model[belt.supply_var()].as_fraction())
-            belt.demand = float(model[belt.demand_var()].as_fraction())
-            belt.pushing = bool(model[belt.pushing_var()])
+            belt.flow = float(model[belt.flow_var()].as_fraction())
+            belt.backpressure = bool(model[belt.backpressure_var()])
+            if belt.is_input():
+                belt.supply = float(model[belt.supply_var()].as_fraction())
+            if belt.is_output():
+                belt.demand = float(model[belt.demand_var()].as_fraction())
 
     def get_splitter(self, node) -> Splitter:
         inputs = [x for x in self.belts if x.dest == node]
