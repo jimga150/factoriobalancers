@@ -443,6 +443,9 @@ class BalancerNetwork:
     ) -> BalancerNetwork:
 
         if rebalancer is None:
+            if simple_balancer.get_num_inputs() != simple_balancer.get_num_outputs():
+                raise RuntimeError("make_tap_loop: no rebalancer provided, but forward balancer is "
+                                   f"{simple_balancer.get_num_inputs()}x{simple_balancer.get_num_outputs()}.")
             rebalancer = simple_balancer
 
         assert simple_balancer.get_num_outputs() == rebalancer.get_num_inputs()
