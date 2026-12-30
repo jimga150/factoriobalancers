@@ -84,6 +84,8 @@ class Belt(UniqueIDObj):
         if strat == ColorStrategy.BACKPRESSURE:
             if self.backpressure:
                 return "red"
+            if self.flow == Belt.max_belt_val:
+                return "black"
             return "green"
 
         if strat == ColorStrategy.FLOW:
