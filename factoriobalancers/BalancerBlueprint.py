@@ -80,6 +80,52 @@ class BalancerBlueprint:
         return ans
 
     @staticmethod
+    def combine_raw_lr(left_bp: BalancerBlueprint, right_bp: BalancerBlueprint, right_side_y_offset: int = 0) -> BalancerBlueprint:
+
+        left_side_y_offset = 0
+        if right_side_y_offset < 0:
+            left_side_y_offset = -right_side_y_offset
+            right_side_y_offset = 0
+        
+        new_width = left_bp.width + right_bp.width
+        new_height = max(left_side_y_offset + left_bp.height, right_side_y_offset + right_bp.height)
+
+        new_entity_grid: EntityGrid = [[BPEntity() for _ in range(new_width)] for _ in range(new_height)]
+
+        for y in range(left_bp.height):
+            for x in range(left_bp.width):
+                new_entity_grid[y + left_side_y_offset][x] = left_bp.entity_grid[y][x]
+
+        for y in range(right_bp.height):
+            for x in range(right_bp.width):
+                new_entity_grid[y + right_side_y_offset][x + left_bp.width] = right_bp.entity_grid[y][x]
+
+        return BalancerBlueprint.from_entity_grid(new_entity_grid)
+
+    @staticmethod
+    def combine_raw_tb(top_bp: BalancerBlueprint, bot_bp: BalancerBlueprint, bot_x_offset: int = 0) -> BalancerBlueprint:
+
+        top_x_offset = 0
+        if bot_x_offset < 0:
+            top_x_offset = -bot_x_offset
+            bot_x_offset = 0
+
+        new_width = max(top_x_offset + top_bp.width, bot_x_offset + bot_bp.width)
+        new_height = top_bp.height + bot_bp.height
+
+        new_entity_grid: EntityGrid = [[BPEntity() for _ in range(new_width)] for _ in range(new_height)]
+
+        for y in range(top_bp.height):
+            for x in range(top_bp.width):
+                new_entity_grid[y][x + top_x_offset] = top_bp.entity_grid[y][x]
+
+        for y in range(bot_bp.height):
+            for x in range(bot_bp.width):
+                new_entity_grid[y + top_bp.height][x + bot_x_offset] = bot_bp.entity_grid[y][x]
+
+        return BalancerBlueprint.from_entity_grid(new_entity_grid)
+
+    @staticmethod
     def get_interchange(height: int, beltLevel: BeltLevel) -> BalancerBlueprint:
         if height % 2:
             raise RuntimeError("Interchange height must be multiple of 2")
@@ -106,7 +152,7 @@ class BalancerBlueprint:
         return ans
 
     @staticmethod
-    def from_network(
+    def from_balancer_network(
         network: BalancerNetwork,
         bl: BeltLevel,
         group_inputs: bool = False,
@@ -183,7 +229,7 @@ class BalancerBlueprint:
         raise NoSolutionsException("No Solutions Found")
 
     @staticmethod
-    def combine_sidebyside(
+    def combine_balancers_sidebyside(
         sub_bp: BalancerBlueprint, group_inputs: bool = False
     ) -> BalancerBlueprint:
         # align outputs (and optionally inputs) to either top of bottom corner
@@ -196,7 +242,7 @@ class BalancerBlueprint:
 
         prefix = f"sbs_{bp_network.get_num_inputs()}x{bp_network.get_num_outputs()}"
 
-        logger.info(f"Combining side by side: {prefix}")
+        logger.info(f"Combining balancers side by side: {prefix}")
 
         if common.debug:
             BluePrintRenderer.renderBpToFile(sub_bp, f"{prefix}_sub_bp")
@@ -482,7 +528,7 @@ class BalancerBlueprint:
         return ans
 
     @staticmethod
-    def combine_endtoend(
+    def combine_balancers_endtoend(
         upstream: BalancerBlueprint, downstream: Optional[BalancerBlueprint] = None
     ) -> BalancerBlueprint:
         # connect upstream balancer outputs to downstream balancer inputs
@@ -505,7 +551,7 @@ class BalancerBlueprint:
         d_net, d_map = downstream.get_network()
 
         logger.info(
-            f"Combining end to end: {u_net.get_num_inputs()}x{u_net.get_num_outputs()}->"
+            f"Combining balancers end to end: {u_net.get_num_inputs()}x{u_net.get_num_outputs()}->"
             f"{d_net.get_num_inputs()}x{d_net.get_num_outputs()}"
         )
 

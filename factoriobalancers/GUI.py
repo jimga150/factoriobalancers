@@ -47,7 +47,7 @@ class GUI(QtWidgets.QWidget):
 
         # bp = Blueprint.from_bp_str(sat.blueprint(sat.interchange(6, 4, 8, True)[0], True, level="express")[0])
         balancer = BalancerNetwork_Book.make_NxN(3)
-        self.bp = BalancerBlueprint.from_network(balancer, BLExpress)
+        self.bp = BalancerBlueprint.from_balancer_network(balancer, BLExpress)
 
         BPDWidget = BPDrawArea(self.bp)
         # layout.addWidget(BPDWidget, 0, 0)
@@ -70,17 +70,17 @@ class GUI(QtWidgets.QWidget):
 
         bp2 = copy.deepcopy(BPDWidget.bp)
         bp2.rotate(Rotation.CCW)
-        bp2 = bp2.combine_endtoend(bp2)
+        bp2 = bp2.combine_balancers_endtoend(bp2)
         BPDWidget2 = BPDrawArea(bp2)
         layout.addWidget(BPDWidget2, 1, 0)
 
         bp3 = copy.deepcopy(BPDWidget.bp)
         bp3.rotate(Rotation.CCW)
-        bp3 = BalancerBlueprint.combine_sidebyside(bp3)
+        bp3 = BalancerBlueprint.combine_balancers_sidebyside(bp3)
         BPDWidget3 = BPDrawArea(bp3)
         layout.addWidget(BPDWidget3, 1, 1)
 
-        bp4 = BalancerBlueprint.combine_endtoend(bp3)
+        bp4 = BalancerBlueprint.combine_balancers_endtoend(bp3)
         BPDWidget4 = BPDrawArea(bp4)
         layout.addWidget(BPDWidget4, 2, 0)
 

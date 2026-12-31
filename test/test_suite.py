@@ -423,7 +423,7 @@ class BlueprintTests(unittest.TestCase):
         for n in range(2, 4 + 1):
             with self.subTest(n=n):
                 bn = BalancerNetwork_Book.make_NxN(n)
-                bp = BalancerBlueprint.from_network(bn, BPEntity.BLExpress)
+                bp = BalancerBlueprint.from_balancer_network(bn, BPEntity.BLExpress)
                 BluePrintRenderer.renderBpToFile(bp, f"{n}_bp")
                 bn2, _ = bp.get_network()
                 self.assertEqual(True, bn.equivalent_to(bn2))

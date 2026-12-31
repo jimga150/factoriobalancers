@@ -90,9 +90,9 @@ def make_NxN(
         )
         ans.rotate_to(Direction.RIGHT)
         if tu and num_ios > 2:
-            ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(ans)
+            ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_endtoend(ans)
     elif num_ios <= max_sat_n:
-        ans = BalancerBlueprint.BalancerBlueprint.from_network(
+        ans = BalancerBlueprint.BalancerBlueprint.from_balancer_network(
             BalancerNetwork_Book.make_NxN(num_ios, tu),
             level,
             group_inputs,
@@ -113,7 +113,7 @@ def make_NxN(
                 prove=False,
                 force_inline=force_inline,
             )
-            upstream = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(
+            upstream = BalancerBlueprint.BalancerBlueprint.combine_balancers_sidebyside(
                 upstream, group_inputs
             )
 
@@ -127,11 +127,11 @@ def make_NxN(
                 prove=False,
                 force_inline=force_inline,
             )
-            downstream = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(
+            downstream = BalancerBlueprint.BalancerBlueprint.combine_balancers_sidebyside(
                 downstream, True
             )
 
-            ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(
+            ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_endtoend(
                 upstream, downstream
             )
 
@@ -146,7 +146,7 @@ def make_NxN(
                 prove=False,
                 force_inline=force_inline,
             )
-            ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(
+            ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_sidebyside(
                 ans, group_inputs
             )
     else:
@@ -194,7 +194,7 @@ def make_NxM(
     if (max(num_inputs, num_outputs) <= max_sat_n_non_tu and (not tu)) or (
         max(num_inputs, num_outputs) <= max_sat_n_tu and tu
     ):
-        ans = BalancerBlueprint.BalancerBlueprint.from_network(
+        ans = BalancerBlueprint.BalancerBlueprint.from_balancer_network(
             BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu),
             level,
             group_inputs=group_inputs,
@@ -235,7 +235,7 @@ def make_NxM(
             group_outputs=group_outputs,
             tu=downstream_tu,
         )
-        ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(upstream, downstream)
+        ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_endtoend(upstream, downstream)
 
     td_str = str(datetime.timedelta(seconds=(time.time() - start)) // 1000000 * 1000000)
     logger.debug(f"Generated {num_inputs}x{num_outputs} balancer in {td_str}")
