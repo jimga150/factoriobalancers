@@ -561,6 +561,15 @@ class BlueprintTests(unittest.TestCase):
                 BluePrintRenderer.renderBpToFile(bp, str(bp_path))
 
     @unittest.SkipTest
+    def test_taps(self):
+        common.clear_output_folder()
+        for n in range(1, 16 * 3 + 5 + 1):
+            for io_type in (BPEntity.IOType.INPUT, BPEntity.IOType.OUTPUT):
+                with self.subTest(io_type=io_type, n=n):
+                    bp = BalancerBlueprint_Book.get_tap(io_type, n)
+                    BluePrintRenderer.renderBpToFile(bp, f"tap_{io_type}_{n}")
+
+    @unittest.SkipTest
     def test_interchanges(self):
 
         max_height = 26
