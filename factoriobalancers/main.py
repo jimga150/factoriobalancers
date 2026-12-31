@@ -16,7 +16,6 @@ logger = common.setup_logger(__name__)
 # TODO: make loopback algorithm check for ability to use undergrounds to path through without adding height
 # TODO: make redistributors (just TU, no balance necessary)
 # TODO: generate balancer networks
-#   TODO: fix bugs with universal proofs
 #   TODO: generalize IO saturation expressions and common TU/partial TU stuff
 # TODO: add blueprint -> network conversion (network parsing)
 #   TODO: handle belt weaving
