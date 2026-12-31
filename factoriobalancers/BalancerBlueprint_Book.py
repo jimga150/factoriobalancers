@@ -21,11 +21,13 @@ blueprint_book_folder = Path("blueprint_book")
 
 interchange_folder = blueprint_book_folder / "interchanges"
 balancer_folder = blueprint_book_folder / "balancers"
+tap_folder = blueprint_book_folder / "taps"
 test_bp_folder = blueprint_book_folder / "testing"
 
 all_blueprint_folders = [
     interchange_folder,
     balancer_folder,
+    tap_folder,
     test_bp_folder,
 ]
 
@@ -246,6 +248,82 @@ def make_NxM(
             ans.prove_tu()
 
     return ans
+
+
+def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprint:
+
+    if num_ios <= 16:
+        fpath = (
+            tap_folder
+            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_{num_ios}.txt"
+        )
+        return BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+
+    sub_tap_n = num_ios - 16
+    sub_tap_bp = get_tap(io_type, sub_tap_n)
+
+    # add passovers to top
+    right_belt = make_right_belt(BLBelt)
+    pover_entity_grid: BalancerBlueprint.EntityGrid = [[right_belt for _ in range(sub_tap_bp.width)] for _ in range(16)]
+    pover_bp = BalancerBlueprint.BalancerBlueprint.from_entity_grid(pover_entity_grid)
+
+    tap_right_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(pover_bp, sub_tap_bp)
+
+    # add 16 tap of whatever layout needed to get started
+
+    # get 16 tap preamble (need its overhang count to determine if we need this)
+    fpath = (
+        tap_folder
+        / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ugnd_preamble.txt"
+    )
+    tap_16_ugnd_preamble_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+
+    preamble_overhang = tap_16_ugnd_preamble_bp.height - 16
+
+    if sub_tap_n > preamble_overhang:
+
+        # stack preamble, extensions, then a cap
+
+        # get 16 tap underground extension
+        fpath = (
+            tap_folder
+            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ext.txt"
+        )
+        tap_ugnd_ext_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+
+        # how many of these will we need
+        tiles_to_bottom = num_ios - tap_16_ugnd_preamble_bp.height
+        num_exts = tiles_to_bottom // tap_ugnd_ext_bp.height
+
+        ext_cap_n = tiles_to_bottom % tap_ugnd_ext_bp.height
+        if ext_cap_n == 0:
+            # last one will be the cap, reduce extensions by 1
+            ext_cap_n = 6
+            num_exts -= 1
+
+        # build extensions onto bottom of preamble
+        tap_left_half = tap_16_ugnd_preamble_bp
+
+        for _ in range(num_exts):
+            tap_left_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_bp)
+
+        # tack cap onto the end of that
+        fpath = (
+            tap_folder
+            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ext_cap_{ext_cap_n}.txt"
+        )
+        tap_ugnd_ext_cap_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+        tap_left_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_cap_bp)
+
+    else:
+        # get 16 tap extended to small count
+        fpath = (
+            tap_folder
+            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ext_{sub_tap_n}.txt"
+        )
+        tap_left_half = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+
+    return BalancerBlueprint.BalancerBlueprint.combine_raw_lr(tap_left_half, tap_right_half)
 
 
 def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
