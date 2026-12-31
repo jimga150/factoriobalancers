@@ -2,6 +2,7 @@ import base64
 import copy
 import json
 import math
+from pathlib import Path
 import sys
 from itertools import chain
 from typing import Optional
@@ -64,6 +65,14 @@ class BalancerBlueprint:
         return ans
 
     @staticmethod
+    def from_file(filepath: Path) -> BalancerBlueprint:
+        if not filepath.is_file():
+            raise RuntimeError(f"{filepath} is not a file, cannot load blueprint string.")
+        with open(filepath, 'r') as f:
+            bp_str = f.read()
+        return BalancerBlueprint.from_bp_str(bp_str)
+
+    @staticmethod
     def from_entity_grid(entity_grid: list[list[BPEntity]]) -> BalancerBlueprint:
         ans = BalancerBlueprint()
         ans.entity_grid = copy.deepcopy(entity_grid)
@@ -90,10 +99,7 @@ class BalancerBlueprint:
                 f" (looking for {str(interchange_bp_path)})"
             )
 
-        with open(interchange_bp_path) as f:
-            bp_str = f.read()
-
-        ans = BalancerBlueprint.from_bp_str(bp_str)
+        ans = BalancerBlueprint.from_file(interchange_bp_path)
 
         assert ans.beltlevel == beltLevel
 
@@ -862,6 +868,10 @@ class BalancerBlueprint:
         compressed = zlib.compress(raw_bytes, level=9)
         string = base64.b64encode(compressed).decode("utf-8")
         return "0" + string
+
+    def write_str_to_file(self, filepath: Path):
+        with open(filepath, "w") as f:
+            f.write(self.to_bp_str())
 
     def entites_as_flat_list(self) -> list[BPEntity]:
         return list(chain.from_iterable(self.entity_grid))

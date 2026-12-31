@@ -501,8 +501,7 @@ class BlueprintTests(unittest.TestCase):
                         bp_name = f"{n}x{m}_{'tu_' if tu else ''}bp"
                         BluePrintRenderer.renderBpToFile(bp, bp_name)
                         bp_filename = Path(common.output_folder) / f"{bp_name}.txt"
-                        with open(bp_filename, "w", encoding="utf-8") as file:
-                            file.write(bp.to_bp_str())
+                        bp.to_file(bp_filename)
 
     @unittest.SkipTest
     def test_expandbplib(self):
@@ -535,8 +534,9 @@ class BlueprintTests(unittest.TestCase):
                     bp2 = copy.deepcopy(bp)
                     bp2.convert_level_to(level)
                     BluePrintRenderer.renderBpToFile(bp2, f"{bp_name}_{level.name}")
-                    with open(Path(common.output_folder) / f"{bp_name}_{level.name}.txt", "w") as file:
-                        file.write(bp2.to_bp_str())
+                    bp2.write_str_to_file(
+                        Path(common.output_folder) / f"{bp_name}_{level.name}.txt"
+                    )
 
     @unittest.SkipTest
     def test_completebplib(self):
@@ -546,8 +546,9 @@ class BlueprintTests(unittest.TestCase):
                 with self.subTest(msg=f"{n}x{n}_{level.name}"):
                     bp = BalancerBlueprint_Book.make_NxN(n, level, force_inline=True)
                     BluePrintRenderer.renderBpToFile(bp, f"{n}x{n}_{level.name}")
-                    with open(Path(common.output_folder) / f"{n}x{n}_{level.name}.txt", "w") as file:
-                        file.write(bp.to_bp_str())
+                    bp.write_str_to_file(
+                        Path(common.output_folder) / f"{n}x{n}_{level.name}.txt"
+                    )
 
     @unittest.SkipTest
     def test_renderblueprintbook(self):
@@ -610,13 +611,10 @@ class BlueprintTests(unittest.TestCase):
                     ichange_name = f"ichange_{h}_{bl.name}"
                     bp_str = blueprint.blueprint_encode(sat_bps[0], level=bl.name)[0]
 
-                    bp_str_fname = str(
+                    bp = BalancerBlueprint.from_bp_str(bp_str)
+                    bp.write_str_to_file(
                         Path(common.output_folder) / f"{ichange_name}.txt"
                     )
-                    with open(bp_str_fname, "w") as f:
-                        f.write(bp_str + "\n")
-
-                    bp = BalancerBlueprint.from_bp_str(bp_str)
                     BluePrintRenderer.renderBpToFile(bp, ichange_name)
 
                     td_str = str(
