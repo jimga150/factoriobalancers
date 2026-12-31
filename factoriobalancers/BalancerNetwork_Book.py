@@ -30,28 +30,38 @@ def make_NxM(num_inputs: int, num_outputs: int, balancer_class: BalancerClass = 
     if num_inputs == num_outputs:
         return make_NxN(num_inputs, balancer_class)
 
-    upstream_class = BalancerClass.REGULAR
-    downstream_class = BalancerClass.REGULAR
-
-    wider_class = BalancerClass.TU if balancer_class == BalancerClass.TU else BalancerClass.REGULAR
-
-    if num_inputs > num_outputs > 1:
-        upstream_class = wider_class
-    
-    if num_outputs > num_inputs > 1:
-        downstream_class = wider_class
-
-    upstream = make_NxN(num_inputs, upstream_class)
-    downstream = make_NxN(num_outputs, downstream_class)
-
-    ans = BalancerNetwork.combine_endtoend(upstream, downstream)
-
     if balancer_class == BalancerClass.UNIVERSAL:
-        logger.info("Making TU rebalancer")
-        rebalancer = make_NxM(num_outputs, num_inputs, BalancerClass.TU)
-        ans = BalancerNetwork.make_tap_loop(ans, rebalancer)
 
-    ans.opt_loop_flow()
+        # make AxA universal, where A is the larger of the two IO counts
+        max_io_count = max(num_inputs, num_outputs)
+        ans = make_NxN(max_io_count, BalancerClass.UNIVERSAL)
+
+        # trim I/Os to desired count
+        for belt in ans.get_inputs()[num_inputs:] + ans.get_outputs()[num_outputs:]:
+            ans.belts.remove(belt)
+
+        # manual call to postprocess, normally this is done in combine_endtoend or make_NxN but we just manually edited the network
+        ans.postprocess_nodes()
+
+    else:
+
+        upstream_class = BalancerClass.REGULAR
+        downstream_class = BalancerClass.REGULAR
+
+        wider_class = BalancerClass.TU if balancer_class == BalancerClass.TU else BalancerClass.REGULAR
+
+        if num_inputs > num_outputs > 1:
+            upstream_class = wider_class
+        
+        if num_outputs > num_inputs > 1:
+            downstream_class = wider_class
+
+        upstream = make_NxN(num_inputs, upstream_class)
+        downstream = make_NxN(num_outputs, downstream_class)
+
+        ans = BalancerNetwork.combine_endtoend(upstream, downstream)
+
+        ans.opt_loop_flow()
 
     assert ans.get_num_inputs() == num_inputs
     assert ans.get_num_outputs() == num_outputs
