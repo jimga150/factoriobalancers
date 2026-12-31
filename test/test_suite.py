@@ -168,13 +168,13 @@ class CustomBalancerNetworkTests(BalancerNetworkTests):
             ("4x4_TU", self.balancer44TU),
         ]
 
-        blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
+        blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(
+            BalancerBlueprint_Book.test_bp_folder
+        )
 
         for bp_name, balancer_net_ref in bp_net_pairs:
             with self.subTest(msg=bp_name):
-                bp = BalancerBlueprint.from_bp_str(
-                    blueprint_strs[bp_name]
-                )
+                bp = BalancerBlueprint.from_bp_str(blueprint_strs[bp_name])
                 BluePrintRenderer.renderBpToFile(bp, bp_name + "_bp")
                 bp_net, _ = bp.get_network()
 
@@ -203,14 +203,19 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
                     self.make_runtest_NxM_balancer(num_inputs, num_outputs, bc)
 
     def test_play(self):
-        self.make_runtest_NxM_balancer(1, 6, BalancerNetwork_Book.BalancerClass.UNIVERSAL)
+        self.make_runtest_NxM_balancer(
+            1, 6, BalancerNetwork_Book.BalancerClass.UNIVERSAL
+        )
 
     def make_runtest_NxM_balancer(
-            self,
-            num_inputs: int,
-            num_outputs: int,
-            balancer_class: BalancerNetwork_Book.BalancerClass = BalancerNetwork_Book.BalancerClass.REGULAR):
-        balancer = BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, balancer_class)
+        self,
+        num_inputs: int,
+        num_outputs: int,
+        balancer_class: BalancerNetwork_Book.BalancerClass = BalancerNetwork_Book.BalancerClass.REGULAR,
+    ):
+        balancer = BalancerNetwork_Book.make_NxM(
+            num_inputs, num_outputs, balancer_class
+        )
         self.runtest_balancer(
             balancer,
             True,
@@ -219,9 +224,11 @@ class BookBalancerNetworkTests(BalancerNetworkTests):
             or num_outputs == 1
             or balancer_class.value >= BalancerNetwork_Book.BalancerClass.TU.value,
             True,
-            num_inputs <= 2 or balancer_class == BalancerNetwork_Book.BalancerClass.UNIVERSAL,
+            num_inputs <= 2
+            or balancer_class == BalancerNetwork_Book.BalancerClass.UNIVERSAL,
             True,
-            num_outputs <= 2 or balancer_class == BalancerNetwork_Book.BalancerClass.UNIVERSAL,
+            num_outputs <= 2
+            or balancer_class == BalancerNetwork_Book.BalancerClass.UNIVERSAL,
             f"{num_inputs}x{num_outputs} {balancer_class}",
         )
 
@@ -357,7 +364,9 @@ class BlueprintTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
+        cls.blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(
+            BalancerBlueprint_Book.test_bp_folder
+        )
 
     def test_import_export(self):
         for name, bp_str in self.blueprint_strs.items():
@@ -620,7 +629,9 @@ class BlueprintTests(unittest.TestCase):
 
 class BlueprintRendererTests(unittest.TestCase):
     def test_render(self):
-        blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.test_bp_folder)
+        blueprint_strs = BalancerBlueprint_Book.get_blueprint_strs_from(
+            BalancerBlueprint_Book.test_bp_folder
+        )
         for bp_name, bp_str in blueprint_strs.items():
             logger.info(f"Rendering {bp_name}...")
             bp = BalancerBlueprint.from_bp_str(bp_str)

@@ -4,7 +4,14 @@ import time
 
 from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import common
-from factoriobalancers.BPEntity import BeltLevel, BLExpress, BPEntity, Direction
+from factoriobalancers.BPEntity import (
+    BeltLevel,
+    BLExpress,
+    BLBelt,
+    BPEntity,
+    Direction,
+    IOType,
+)
 from factoriobalancers import BalancerBlueprint
 
 logger = common.setup_logger(__name__)
@@ -104,9 +111,11 @@ def make_NxN(
                 group_inputs=group_inputs,
                 group_outputs=False,  # outputs will be grouped by combine_sidebyside
                 prove=False,
-                force_inline=force_inline
+                force_inline=force_inline,
             )
-            upstream = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(upstream, group_inputs)
+            upstream = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(
+                upstream, group_inputs
+            )
 
             # make downstream nxn, always group inputs
             downstream = make_NxN(
@@ -116,11 +125,15 @@ def make_NxN(
                 group_inputs=False,  # inputs will be grouped by combine_sidebyside by arg
                 group_outputs=False,  # outputs will be grouped by combine_sidebyside regardless
                 prove=False,
-                force_inline=force_inline
+                force_inline=force_inline,
             )
-            downstream = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(downstream, True)
+            downstream = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(
+                downstream, True
+            )
 
-            ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(upstream, downstream)
+            ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(
+                upstream, downstream
+            )
 
         else:
             # non-TU even
@@ -131,9 +144,11 @@ def make_NxN(
                 group_inputs=group_inputs,
                 group_outputs=group_outputs,
                 prove=False,
-                force_inline=force_inline
+                force_inline=force_inline,
             )
-            ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(ans, group_inputs)
+            ans = BalancerBlueprint.BalancerBlueprint.combine_sidebyside(
+                ans, group_inputs
+            )
     else:
         # odd, pass tu on to even call and loopback
         ans = make_NxN(
@@ -143,7 +158,7 @@ def make_NxN(
             group_inputs=group_inputs,
             group_outputs=group_outputs,
             prove=False,
-            force_inline=force_inline
+            force_inline=force_inline,
         )
 
         ans.loopback_ios(1)
@@ -176,7 +191,9 @@ def make_NxM(
     max_sat_n_tu = 3
     max_sat_n_non_tu = 4
 
-    if (max(num_inputs, num_outputs) <= max_sat_n_non_tu and (not tu)) or (max(num_inputs, num_outputs) <= max_sat_n_tu and tu):
+    if (max(num_inputs, num_outputs) <= max_sat_n_non_tu and (not tu)) or (
+        max(num_inputs, num_outputs) <= max_sat_n_tu and tu
+    ):
         ans = BalancerBlueprint.BalancerBlueprint.from_network(
             BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu),
             level,
@@ -205,10 +222,18 @@ def make_NxM(
             downstream_tu = tu
 
         upstream = make_NxN(
-            num_inputs, level=level, group_inputs=group_inputs, group_outputs=True, tu=upstream_tu
+            num_inputs,
+            level=level,
+            group_inputs=group_inputs,
+            group_outputs=True,
+            tu=upstream_tu,
         )
         downstream = make_NxN(
-            num_outputs, level, group_inputs=True, group_outputs=group_outputs, tu=downstream_tu
+            num_outputs,
+            level,
+            group_inputs=True,
+            group_outputs=group_outputs,
+            tu=downstream_tu,
         )
         ans = BalancerBlueprint.BalancerBlueprint.combine_endtoend(upstream, downstream)
 
