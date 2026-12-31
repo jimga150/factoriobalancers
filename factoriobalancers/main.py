@@ -10,9 +10,13 @@ from factoriobalancers.Belt import ColorStrategy
 
 logger = common.setup_logger(__name__)
 
+# TODO: convert this to a README, remove main
 # TODO: make balancer blueprints
+#   TODO: use generalized top/bottom left/right BP combiners
 #   TODO: generate universal NxM balancers by applying universal method to NxM balancers
 #       TODO: make tap extractor
+#           TODO: clean up taps
+#           TODO: BalancerBlueprint.make_tap_loop
 # TODO: make loopback algorithm check for ability to use undergrounds to path through without adding height
 # TODO: make redistributors (just TU, no balance necessary)
 # TODO: generate balancer networks
