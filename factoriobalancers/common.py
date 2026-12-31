@@ -38,6 +38,7 @@ def setup_logger(name: Optional[str] = None):
         fmt = logging.Formatter("%(asctime)s: %(name)s: %(levelname)s: %(message)s")
 
         stream_handler = logging.StreamHandler(sys.stdout)
+        stream_handler.setLevel(logging.INFO)
         # stream_handler.setFormatter(fmt)
 
         os.makedirs(output_folder, exist_ok=True)
