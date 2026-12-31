@@ -103,6 +103,8 @@ class BalancerNetwork:
 
     def opt_loop_flow(self):
 
+        logger.debug(f"opt_loop_flow called")
+
         balancer_input = None
         balancer_output = None
 
@@ -135,14 +137,17 @@ class BalancerNetwork:
 
         cycles = list(networkx.simple_cycles(nx_graph))
 
-        for cycle in cycles:
+        logger.debug(f"Traversing {len(cycles)} detected cycles")
 
+        for i, cycle in enumerate(cycles):
+
+            logger.debug(f"Cycle {i}:")
             logger.debug(", ".join(str(x) for x in cycle))
 
             graph_sans_cycle = nx_graph.copy()
 
             for node in cycle:
-                logger.debug(f"removing node {node}")
+                logger.debug(f"removing node {node} from graph_sans_cycle")
                 graph_sans_cycle.remove_node(node)
 
             for node in cycle:
@@ -170,6 +175,7 @@ class BalancerNetwork:
                             # in that case we only want to hit the input splitter with a priority)
                             continue
                         # found pure input to a cycle. set priority
+                        logger.debug(f"Setting {belt} dest_priority to true")
                         belt.dest_priority = True
 
                 if balancer_output is not None:
@@ -189,6 +195,7 @@ class BalancerNetwork:
                             # this path check would fail but this is a pure output in that case)
                             continue
                         # found pure output from a cycle. set priority
+                        logger.debug(f"Setting {belt} source_priority to true")
                         belt.source_priority = True
 
     def mark_ios(self):
