@@ -561,6 +561,28 @@ class BlueprintTests(unittest.TestCase):
                 BluePrintRenderer.renderBpToFile(bp, str(bp_path))
 
     @unittest.SkipTest
+    def test_split_taps_from_book(self):
+        with open(BalancerBlueprint_Book.blueprint_book_folder / "tap_book.txt") as f:
+            book_str = f.read()
+
+        bps = BalancerBlueprint.decode_bp_book_str(book_str)
+        for bp in bps:
+            name = bp.label.replace(" ", "_").replace("-", "_").lower()
+            logger.info(f"Writing {name}...")
+            bp.write_str_to_file(Path(common.output_folder) / name)
+
+    @unittest.SkipTest
+    def test_export_tap_book(self):
+
+        bp_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.tap_folder).values()
+        bps = [BalancerBlueprint.from_bp_str(bp_str) for bp_str in bp_strs]
+
+        bp_book_str = BalancerBlueprint.make_blueprint_book_str(bps)
+
+        with open(BalancerBlueprint_Book.blueprint_book_folder / "tap_book.txt", "w") as f:
+            f.write(bp_book_str)
+
+    @unittest.SkipTest
     def test_taps(self):
         common.clear_output_folder()
         for n in range(1, 16 * 3 + 5 + 1):

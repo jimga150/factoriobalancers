@@ -746,14 +746,52 @@ class BalancerBlueprint:
         return dir_graph + "\n" + rot_graph + "\n"
 
     @staticmethod
-    def decode_blueprint_str(string: str):
+    def decode_b64_str(string: str) -> dict:
         leading_version_byte = string[0]
         if leading_version_byte != "0":
             raise RuntimeError("Invalid blueprint string.")
         string = string[1:]
         compressed = base64.b64decode(string)
         raw_bytes = zlib.decompress(compressed)
-        data = json.loads(raw_bytes)["blueprint"]
+        return json.loads(raw_bytes)
+
+    @staticmethod
+    def decode_bp_book_str(book_str: str) -> list[BalancerBlueprint]:
+        data = BalancerBlueprint.decode_b64_str(book_str)
+        return BalancerBlueprint.decode_bp_book_dict(data)
+    
+    @staticmethod
+    def decode_bp_book_dict(book_dict: dict) -> list[BalancerBlueprint]:
+
+        ans = []
+
+        if "blueprint_book" not in book_dict:
+            raise RuntimeError(f"invalid blueprint book string. top level keys: {', '.join(book_dict.keys())}")
+
+        bp_dicts = book_dict["blueprint_book"]["blueprints"]
+
+        for bp_dict in bp_dicts:
+            if "blueprint" in bp_dict:
+                bp = BalancerBlueprint()
+                bp.parse_bp_dict(bp_dict["blueprint"])
+                ans.append(bp)
+                continue
+            if "blueprint_book" in bp_dict:
+                ans.extend(BalancerBlueprint.decode_bp_book_dict(bp_dict))
+                continue
+            raise RuntimeError(f"invalid dict for parsing into either blueprint or book. top level keys: {', '.join(bp_dict.keys())}")
+
+        return ans
+
+    @staticmethod
+    def decode_blueprint_str(string: str):
+
+        data = BalancerBlueprint.decode_b64_str(string)
+
+        if "blueprint" not in data:
+            raise RuntimeError(f"invalid blueprint string. top level keys: {', '.join(data.keys())}")
+
+        data = data["blueprint"]
 
         # sort entities by number so that list comparison works
         data["entities"].sort(
@@ -773,6 +811,12 @@ class BalancerBlueprint:
         )
 
         return data
+
+    @staticmethod
+    def make_blueprint_book_str(bps: list[BalancerBlueprint]) -> str:
+        bp_dicts = [bp.to_bp_dict() for bp in bps]
+        ans = {"blueprint_book": {"blueprints": bp_dicts}}
+        return BalancerBlueprint.dict_to_bp_str(ans)
 
     def get_coord_in_direction(
         self, x: int | float, y: int | float, direction: Direction
@@ -900,13 +944,13 @@ class BalancerBlueprint:
 
         return {"blueprint": bp_dict}
 
-    def to_bp_str(self) -> str:
-        data = self.to_bp_dict()
-        raw_bytes = json.dumps(data).encode("utf-8")
+    @staticmethod
+    def dict_to_bp_str(d: dict) -> str:
+        raw_bytes = json.dumps(d).encode("utf-8")
         logger.debug("Returning bp str:")
         logger.debug(
             json.dumps(
-                data,
+                d,
                 sort_keys=True,
                 indent=4,
             )
@@ -915,8 +959,12 @@ class BalancerBlueprint:
         string = base64.b64encode(compressed).decode("utf-8")
         return "0" + string
 
+    def to_bp_str(self) -> str:
+        data = self.to_bp_dict()
+        return BalancerBlueprint.dict_to_bp_str(data)
+
     def write_str_to_file(self, filepath: Path):
-        with open(filepath, "w") as f:
+        with open(filepath.with_suffix(".txt"), "w") as f:
             f.write(self.to_bp_str())
 
     def entites_as_flat_list(self) -> list[BPEntity]:
