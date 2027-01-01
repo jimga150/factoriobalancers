@@ -263,7 +263,7 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
     sub_tap_bp = get_tap(io_type, sub_tap_n)
 
     # add passovers to top
-    right_belt = make_right_belt(BLBelt)
+    right_belt = make_belt(Direction.RIGHT, BLBelt)
     pover_entity_grid: BalancerBlueprint.EntityGrid = [[right_belt for _ in range(sub_tap_bp.width)] for _ in range(16)]
     pover_bp = BalancerBlueprint.BalancerBlueprint.from_entity_grid(pover_entity_grid)
 
@@ -328,7 +328,7 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
 
 def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
 
-    belt_entity = make_right_belt(level)
+    belt_entity = make_belt(Direction.RIGHT, level)
 
     logger.debug(f"created belt entity: {belt_entity}")
 
@@ -337,7 +337,7 @@ def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprin
     return BalancerBlueprint.BalancerBlueprint.from_entity_grid(entity_grid)
 
 
-def make_right_belt(level: BeltLevel = BLExpress) -> BPEntity:
+def make_belt(direction: Direction, level: BeltLevel = BLExpress) -> BPEntity:
 
     belt_dict = {
         "entity_number": 1,
@@ -348,7 +348,7 @@ def make_right_belt(level: BeltLevel = BLExpress) -> BPEntity:
     belt_entity = BPEntity(entity=belt_dict)
 
     # manually guarantee direction
-    belt_entity.direction = Direction.RIGHT
+    belt_entity.direction = direction
 
     return belt_entity
 
