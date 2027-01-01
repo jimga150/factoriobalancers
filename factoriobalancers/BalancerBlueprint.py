@@ -527,6 +527,29 @@ class BalancerBlueprint:
 
         return ans
 
+    def get_io_range(self, io_type: IOType) -> tuple[int, int]:
+
+        x_coord = 0 if io_type == IOType.INPUT else -1
+
+        def get_first_io_from(direction: Direction):
+            r = range(self.height) if direction == Direction.UP else range(self.height - 1, -1, -1)
+            for y in r:
+                entity = self.entity_grid[y][x_coord]
+                if entity.empty:
+                    continue
+                if not (
+                    (io_type == IOType.INPUT and entity.is_input(self.width, self.height))
+                    or (io_type == IOType.OUTPUT and entity.is_output(self.width, self.height))
+                ):
+                    continue
+                return y
+            raise RuntimeError(f"Couldnt find {io_type} from {direction}")
+
+        min_y = get_first_io_from(Direction.UP)
+        max_y = get_first_io_from(Direction.DOWN)
+
+        return min_y, max_y
+
     @staticmethod
     def combine_balancers_endtoend(
         upstream: BalancerBlueprint, downstream: Optional[BalancerBlueprint] = None
@@ -559,37 +582,8 @@ class BalancerBlueprint:
             u_net.render("u_net")
             d_net.render("d_net")
 
-        def get_io_range(bp: BalancerBlueprint, x_coord: int) -> tuple[int, int]:
-            min_y = 0
-            for y in range(bp.height):
-                entity = bp.entity_grid[y][x_coord]
-                if entity.empty:
-                    continue
-                if not (
-                    entity.is_input(bp.width, bp.height)
-                    or entity.is_output(bp.width, bp.height)
-                ):
-                    continue
-                min_y = y
-                break
-
-            max_y = bp.height - 1
-            for y in range(bp.height - 1, -1, -1):
-                entity = bp.entity_grid[y][x_coord]
-                if entity.empty:
-                    continue
-                if not (
-                    entity.is_input(bp.width, bp.height)
-                    or entity.is_output(bp.width, bp.height)
-                ):
-                    continue
-                max_y = y
-                break
-
-            return min_y, max_y
-
         # check if upstream has outputs grouped
-        u_out_min_y, u_out_max_y = get_io_range(upstream, -1)
+        u_out_min_y, u_out_max_y = upstream.get_io_range(IOType.OUTPUT)
         output_span = u_out_max_y - u_out_min_y + 1
         if output_span != u_net.get_num_outputs():
             raise RuntimeError(
@@ -598,7 +592,7 @@ class BalancerBlueprint:
             )
 
         # check if downstream has inputs grouped
-        d_in_min_y, d_in_max_y = get_io_range(downstream, 0)
+        d_in_min_y, d_in_max_y = downstream.get_io_range(IOType.INPUT)
         input_span = d_in_max_y - d_in_min_y + 1
         if input_span != d_net.get_num_inputs():
             raise RuntimeError(
