@@ -5,6 +5,7 @@ import time
 from factoriobalancers import BalancerNetwork_Book
 from factoriobalancers import common
 from factoriobalancers.BPEntity import (
+    Axis,
     BeltLevel,
     BLExpress,
     BLBelt,
@@ -252,12 +253,15 @@ def make_NxM(
 
 def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint:
 
+    def adjust_tap_io_dir(bp: BalancerBlueprint):
+        if io_type == IOType.OUTPUT:
+            bp.reverse()
+            bp.flip(Axis.HORIZONTAL)
+        return bp
+
     if num_ios <= 16:
         fpath = tap_folder / f"in_tap_{num_ios}.txt"
-        ans = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
-        if io_type == IOType.OUTPUT:
-            ans.reverse()
-        return ans
+        return adjust_tap_io_dir(BalancerBlueprint.from_file(fpath))
 
     sub_tap_n = num_ios - 16
     sub_tap_bp = get_tap(io_type, sub_tap_n)
@@ -273,9 +277,7 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint:
 
     # get 16 tap preamble (need its overhang count to determine if we need this)
     fpath = tap_folder / "in_tap_16_ugnd_preamble.txt"
-    tap_16_ugnd_preamble_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
-    if io_type == IOType.OUTPUT:
-        tap_16_ugnd_preamble_bp.reverse()
+    tap_16_ugnd_preamble_bp = adjust_tap_io_dir(BalancerBlueprint.from_file(fpath))
 
     preamble_overhang = tap_16_ugnd_preamble_bp.height - 16
 
@@ -285,9 +287,7 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint:
 
         # get 16 tap underground extension
         fpath = tap_folder / "in_tap_16_ext.txt"
-        tap_ugnd_ext_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
-        if io_type == IOType.OUTPUT:
-            tap_ugnd_ext_bp.reverse()
+        tap_ugnd_ext_bp = adjust_tap_io_dir(BalancerBlueprint.from_file(fpath))
 
         # how many of these will we need
         tiles_to_bottom = num_ios - tap_16_ugnd_preamble_bp.height
@@ -307,18 +307,14 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint:
 
         # tack cap onto the end of that
         fpath = tap_folder / f"in_tap_16_ext_cap_{ext_cap_n}.txt"
-        tap_ugnd_ext_cap_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
-        if io_type == IOType.OUTPUT:
-            tap_ugnd_ext_cap_bp.reverse()
+        tap_ugnd_ext_cap_bp = adjust_tap_io_dir(BalancerBlueprint.from_file(fpath))
 
         tap_left_half = BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_cap_bp)
 
     else:
         # get 16 tap extended to small count
         fpath = tap_folder / f"in_tap_16_ext_{sub_tap_n}.txt"
-        tap_left_half = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
-        if io_type == IOType.OUTPUT:
-            tap_left_half.reverse()
+        tap_left_half = adjust_tap_io_dir(BalancerBlueprint.from_file(fpath))
 
     return BalancerBlueprint.combine_raw_lr(tap_left_half, tap_right_half)
 
