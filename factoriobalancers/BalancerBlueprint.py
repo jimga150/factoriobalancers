@@ -86,7 +86,7 @@ class BalancerBlueprint:
         if right_side_y_offset < 0:
             left_side_y_offset = -right_side_y_offset
             right_side_y_offset = 0
-        
+
         new_width = left_bp.width + right_bp.width
         new_height = max(left_side_y_offset + left_bp.height, right_side_y_offset + right_bp.height)
 
@@ -753,7 +753,7 @@ class BalancerBlueprint:
     def decode_bp_book_str(book_str: str) -> list[BalancerBlueprint]:
         data = BalancerBlueprint.decode_b64_str(book_str)
         return BalancerBlueprint.decode_bp_book_dict(data)
-    
+
     @staticmethod
     def decode_bp_book_dict(book_dict: dict) -> list[BalancerBlueprint]:
 
