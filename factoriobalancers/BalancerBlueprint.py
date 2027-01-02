@@ -957,7 +957,11 @@ class BalancerBlueprint:
         data = self.to_bp_dict()
         return BalancerBlueprint.dict_to_bp_str(data)
 
-    def write_str_to_file(self, filepath: Path):
+    def write_str_to_file(self, filepath: Path | str):
+        if isinstance(filepath, str):
+            filepath = Path(filepath)
+        if len(filepath.parts) == 1:
+            filepath = Path(common.output_folder) / filepath
         with open(filepath.with_suffix(".txt"), "w") as f:
             f.write(self.to_bp_str())
 
