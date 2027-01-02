@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QStaticText, QPen, QTransfor
 from vdfparse import VDFParse
 
 from factoriobalancers import common, BalancerBlueprint, Belt, Node
-from factoriobalancers.BPEntity import BPEntity, Axis, Direction, Rotation, IOType, belt_levels
+from factoriobalancers.BPEntity import BPEntity, Axis, Direction, Priority, Rotation, IOType, belt_levels
 from factoriobalancers.QtAppInst import app
 
 assert app, f"Need QApplication instance for {__name__}"
@@ -429,6 +429,15 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
         arrow_sprite.offset = offset
         ans.add(arrow_sprite)
 
+    if entity.filter:
+        offset = arrow_offsets[(Direction.RIGHT if entity.output_priority == Priority.RIGHT else Direction.LEFT, IOType.OUTPUT)]
+
+        filter_icon_img = QImage(30, 30, ans.img.format())
+        filter_icon_img.fill(QColor(209, 59, 58))
+        offset += QPoint(6, 6)
+
+        ans.add(Sprite(filter_icon_img, offset))
+
     return ans
 
 
@@ -462,7 +471,7 @@ def get_underground_belt_sprite(entity: BPEntity) -> Sprite:
 
 def get_sprite_by_entity(entity: BPEntity) -> Sprite:
 
-    entity_key = (entity.name, entity.direction, entity.type, entity.bend, entity.input_priority, entity.output_priority)
+    entity_key = (entity.name, entity.direction, entity.type, entity.bend, entity.input_priority, entity.output_priority, entity.filter)
 
     if entity_key not in sprites:
 

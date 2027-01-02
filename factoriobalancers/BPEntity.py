@@ -229,6 +229,13 @@ class BPEntity:
         except KeyError:
             self.output_priority = Priority.NONE
 
+        if self.output_priority != Priority.NONE:
+            # for now this is just a boolean, assuming that any filter splitter
+            # is just sending deconstruction planners to the filtered output so it doesnt go into the side of an underground.
+            self.filter = "filter" in entity
+        else:
+            self.filter = False
+
         try:
             self.input_priority = Priority.from_str(entity["input_priority"])
         except KeyError:
@@ -357,6 +364,7 @@ class BPEntity:
         self.output_priority = Priority.NONE
         self.input_priority = Priority.NONE
         self.bend = Rotation.NONE
+        self.filter = False
 
     @empty.deleter
     def empty(self):
