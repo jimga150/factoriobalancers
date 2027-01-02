@@ -288,7 +288,7 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
     splitter_sprite = Sprite()
     if entity.direction == Direction.UP:
 
-        sprite_rect = QRect(2, 5, 155, 58)
+        sprite_rect = QRect(2, 5, 157, 63)
         sprite_offset = QPoint(1, -8)
 
         if "turbo" in entity.prefix():
@@ -301,8 +301,11 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
 
     elif entity.direction == Direction.DOWN:
 
-        sprite_rect = QRect(0, 5, 163, 53)
+        sprite_rect = QRect(0, 5, 163, 58)
         sprite_offset = QPoint(-10, -4)
+
+        if "turbo" in entity.prefix():
+            sprite_rect = QRect(0, 4, 163, 58)
 
         splitter_sprite = Sprite(
             ss_imgs[f"{entity.name}-south.png"].copy(sprite_rect),
@@ -311,21 +314,21 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
 
     elif entity.direction == Direction.LEFT:
 
-        top_sprite_rect = QRect(1, 3, 88, 93)
+        top_sprite_rect = QRect(5, 3, 88, 93)
 
         splitter_sprite = Sprite(
             ss_imgs[f"{entity.name}-west-top_patch.png"].copy(top_sprite_rect),
-            offset + QPoint(-1, -17),
+            offset + QPoint(-5, -17),
         )
 
-        bot_sprite_rect = QRect(1, 3, 88, 83)
+        bot_sprite_rect = QRect(5, 3, 88, 83)
         if "turbo" in entity.prefix():
             bot_sprite_rect = QRect(0, 1, 88, 83)
 
         splitter_sprite.add(
             Sprite(
                 ss_imgs[f"{entity.name}-west.png"].copy(bot_sprite_rect),
-                offset + QPoint(-1, -17 + 60),
+                offset + QPoint(-5, -17 + 65),
             )
         )
 
