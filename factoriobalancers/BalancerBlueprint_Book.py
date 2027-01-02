@@ -353,7 +353,7 @@ def make_belt(direction: Direction, level: BeltLevel = BLExpress) -> BPEntity:
     return belt_entity
 
 
-def make_right_splitter(level: BeltLevel = BLExpress) -> BPEntity:
+def make_splitter_head(direction: Direction, level: BeltLevel = BLExpress) -> BPEntity:
 
     belt_dict = {
         "entity_number": 1,
@@ -364,6 +364,6 @@ def make_right_splitter(level: BeltLevel = BLExpress) -> BPEntity:
     belt_entity = BPEntity(entity=belt_dict)
 
     # manually guarantee direction
-    belt_entity.direction = Direction.RIGHT
+    belt_entity.direction = direction
 
     return belt_entity

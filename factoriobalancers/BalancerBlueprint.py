@@ -472,7 +472,7 @@ class BalancerBlueprint:
         ichange = BalancerBlueprint.get_interchange(
             bp_network.get_num_outputs() * 2, sub_bp_aligned.beltlevel
         )
-        splitter = BalancerBlueprint_Book.make_right_splitter(sub_bp_aligned.beltlevel)
+        splitter = BalancerBlueprint_Book.make_splitter_head(Direction.RIGHT, sub_bp_aligned.beltlevel)
         belt = BalancerBlueprint_Book.make_belt(Direction.RIGHT, sub_bp_aligned.beltlevel)
 
         new_height = sub_bp_aligned.height * 2
