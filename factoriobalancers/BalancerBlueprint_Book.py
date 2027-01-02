@@ -253,11 +253,11 @@ def make_NxM(
 def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprint:
 
     if num_ios <= 16:
-        fpath = (
-            tap_folder
-            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_{num_ios}.txt"
-        )
-        return BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+        fpath = tap_folder / f"in_tap_{num_ios}.txt"
+        ans = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+        if io_type == IOType.OUTPUT:
+            ans.reverse()
+        return ans
 
     sub_tap_n = num_ios - 16
     sub_tap_bp = get_tap(io_type, sub_tap_n)
@@ -272,11 +272,10 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
     # add 16 tap of whatever layout needed to get started
 
     # get 16 tap preamble (need its overhang count to determine if we need this)
-    fpath = (
-        tap_folder
-        / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ugnd_preamble.txt"
-    )
+    fpath = tap_folder / "in_tap_16_ugnd_preamble.txt"
     tap_16_ugnd_preamble_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+    if io_type == IOType.OUTPUT:
+        tap_16_ugnd_preamble_bp.reverse()
 
     preamble_overhang = tap_16_ugnd_preamble_bp.height - 16
 
@@ -285,11 +284,10 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
         # stack preamble, extensions, then a cap
 
         # get 16 tap underground extension
-        fpath = (
-            tap_folder
-            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ext.txt"
-        )
+        fpath = tap_folder / "in_tap_16_ext.txt"
         tap_ugnd_ext_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+        if io_type == IOType.OUTPUT:
+            tap_ugnd_ext_bp.reverse()
 
         # how many of these will we need
         tiles_to_bottom = num_ios - tap_16_ugnd_preamble_bp.height
@@ -308,20 +306,19 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
             tap_left_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_bp)
 
         # tack cap onto the end of that
-        fpath = (
-            tap_folder
-            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ext_cap_{ext_cap_n}.txt"
-        )
+        fpath = tap_folder / f"in_tap_16_ext_cap_{ext_cap_n}.txt"
         tap_ugnd_ext_cap_bp = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+        if io_type == IOType.OUTPUT:
+            tap_ugnd_ext_cap_bp.reverse()
+
         tap_left_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_cap_bp)
 
     else:
         # get 16 tap extended to small count
-        fpath = (
-            tap_folder
-            / f"{'in' if io_type == IOType.INPUT else 'out'}_tap_16_ext_{sub_tap_n}.txt"
-        )
+        fpath = tap_folder / f"in_tap_16_ext_{sub_tap_n}.txt"
         tap_left_half = BalancerBlueprint.BalancerBlueprint.from_file(fpath)
+        if io_type == IOType.OUTPUT:
+            tap_left_half.reverse()
 
     return BalancerBlueprint.BalancerBlueprint.combine_raw_lr(tap_left_half, tap_right_half)
 
