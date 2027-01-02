@@ -100,6 +100,16 @@ class IOType(enum.Enum):
             return "output"
         return "none"
 
+    @property
+    def reverse(self) -> IOType:
+        if self == IOType.NONE:
+            return self
+        if self == IOType.INPUT:
+            return IOType.OUTPUT
+        if self == IOType.OUTPUT:
+            return IOType.INPUT
+        raise RuntimeError(f"Invalid IO type: {self}")
+
 
 class Priority(enum.Enum):
     NONE = -1
@@ -140,6 +150,15 @@ class Priority(enum.Enum):
 
     def __hash__(self):
         return self.value
+
+    @property
+    def reverse(self) -> Priority:
+        if self == Priority.NONE:
+            return self
+        if self == Priority.LEFT:
+            return Priority.RIGHT
+        elif self == Priority.RIGHT:
+            return Priority.LEFT
 
 
 class BeltLevel:

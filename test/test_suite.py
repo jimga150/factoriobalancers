@@ -591,6 +591,20 @@ class BlueprintTests(unittest.TestCase):
                     bp = BalancerBlueprint_Book.get_tap(io_type, n)
                     BluePrintRenderer.renderBpToFile(bp, f"tap_{io_type}_{n}")
 
+    # @unittest.SkipTest
+    def test_make_out_taps(self):
+        common.clear_output_folder()
+        bp_strs = BalancerBlueprint_Book.get_blueprint_strs_from(BalancerBlueprint_Book.tap_folder)
+        bps = {bp_name: BalancerBlueprint.from_bp_str(bp_str) for bp_name, bp_str in bp_strs.items()}
+        for bp_name, bp in bps.items():
+            if "in_" not in bp_name:
+                continue
+            bp.reverse()
+            bp.flip(BPEntity.Axis.HORIZONTAL)
+            new_name = bp_name.replace("in_", "out_")
+            logger.info(f"Writing {new_name}")
+            bp.write_str_to_file(BalancerBlueprint_Book.tap_folder / new_name)
+
     @unittest.SkipTest
     def test_interchanges(self):
 

@@ -1532,6 +1532,36 @@ class BalancerBlueprint:
                     # implies not connected from left so the input of the belt bends right (so it bends counterclockwise)
                     entity.bend = Rotation.CW
 
+    def reverse(self) -> BalancerBlueprint:
+        # reverses the flow of all elements
+        # dont need to swap splitter siblings, ordering is based on axis which wont be changing
+
+        # WARNING: this function will often break balancers, since belts behave differently around things facing towards them vs away.
+        # For example, multiple splitters facing away from a belt is OK, but those same splitters now facing that belt will try to feed it,
+        # resulting in an error.
+        # only call this if you know what youre doing.
+
+        for y in range(self.height):
+            for x in range(self.width):
+                
+                entity = self.entity_grid[y][x]
+                
+                new_direction = entity.direction.reverse
+                new_direction = new_direction.turn(entity.bend.reverse)
+                entity.direction = new_direction
+                
+                entity.type = entity.type.reverse
+
+                old_in_pri = entity.input_priority
+                entity.input_priority = entity.output_priority
+                entity.output_priority = old_in_pri
+
+        if common.debug:
+            BluePrintRenderer.renderBpToFile(self, "bp_reverse_pre_enum")
+
+        self.enumerate()
+        return self
+
     def flip(self, axis: Axis) -> BalancerBlueprint:
         new_entity_grid: EntityGrid = []
 
