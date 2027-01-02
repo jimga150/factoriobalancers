@@ -24,7 +24,7 @@ no_factorio_warning_given = False
 
 asset_dir = "assets"
 
-ss_imgs = {}
+ss_imgs: dict[str, QImage] = {}
 sprites = {}
 
 
