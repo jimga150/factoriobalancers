@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QPoint, QRect, QSize
-from PySide6.QtGui import QColor, QImage, QPainter, QStaticText, QPen
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtGui import QColor, QImage, QPainter, QStaticText, QPen, QTransform
 from vdfparse import VDFParse
 
 from factoriobalancers import common, BalancerBlueprint, Belt, Node
@@ -87,9 +87,18 @@ def fetch_assets():
     if Path.exists(mac_path):
         game_directory = mac_path
 
+    game_directory = game_directory / "data"
+
+    # pull arrow for splitter priority
+    dest_ss_path = Path(asset_dir) / "indication-arrow.png"
+    if not Path.exists(dest_ss_path):
+        source_file = str(game_directory / "core" / "graphics" / "arrows" / "indication-arrow.png")
+        logger.debug(f"Copying: {source_file} -> {dest_ss_path}")
+        shutil.copyfile(source_file, dest_ss_path)
+
     entity_dirs = ["base", "space-age"]
     entity_dirs = [
-        game_directory / "data" / x / "graphics" / "entity" for x in entity_dirs
+        game_directory / x / "graphics" / "entity" for x in entity_dirs
     ]
 
     spritesheet_paths_base = [
@@ -285,6 +294,17 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
     # add belt twice in two splitter squares
     ans.add(Sprite(belt_sprite.img, belt_sprite.offset + offset))
 
+    # default to up config
+    arrow_rot_deg = 0
+
+    # position of the 42x42 sprite within sprite_rect
+    arrow_offsets = {
+        (Direction.LEFT,  IOType.OUTPUT): QPoint(11, -7),
+        (Direction.LEFT,  IOType.INPUT):  QPoint(11, 24),
+        (Direction.RIGHT, IOType.OUTPUT): QPoint(75, -7),
+        (Direction.RIGHT, IOType.INPUT):  QPoint(75, 24),
+    }
+
     splitter_sprite = Sprite()
     if entity.direction == Direction.UP:
 
@@ -312,6 +332,15 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
             offset + sprite_offset,
         )
 
+        arrow_rot_deg = 180
+
+        arrow_offsets = {
+            (Direction.LEFT,  IOType.OUTPUT): QPoint(85, 22),
+            (Direction.LEFT,  IOType.INPUT):  QPoint(85, -10),
+            (Direction.RIGHT, IOType.OUTPUT): QPoint(21, 22),
+            (Direction.RIGHT, IOType.INPUT):  QPoint(21, -10),
+        }
+
     elif entity.direction == Direction.LEFT:
 
         top_sprite_rect = QRect(5, 3, 88, 93)
@@ -331,6 +360,15 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
                 offset + QPoint(-5, -17 + 65),
             )
         )
+
+        arrow_rot_deg = -90
+
+        arrow_offsets = {
+            (Direction.LEFT,  IOType.OUTPUT): QPoint(-5, 92),
+            (Direction.LEFT,  IOType.INPUT):  QPoint(27, 92),
+            (Direction.RIGHT, IOType.OUTPUT): QPoint(-5, 28),
+            (Direction.RIGHT, IOType.INPUT):  QPoint(27, 28),
+        }
 
     elif entity.direction == Direction.RIGHT:
 
@@ -354,7 +392,42 @@ def get_splitter_sprite(entity: BPEntity) -> Sprite:
             )
         )
 
+        arrow_rot_deg = 90
+
+        arrow_offsets = {
+            (Direction.LEFT,  IOType.OUTPUT): QPoint(29, 33),
+            (Direction.LEFT,  IOType.INPUT):  QPoint(-4, 33),
+            (Direction.RIGHT, IOType.OUTPUT): QPoint(29, 96),
+            (Direction.RIGHT, IOType.INPUT):  QPoint(-4, 96),
+        }
+
+    else:
+        raise RuntimeError(f"Invalid direction: {entity.direction}")
+
     ans.add(splitter_sprite)
+
+    # adjust offsets from relative to splitter sprite, to global
+    for k, v in arrow_offsets.items():
+        arrow_offsets[k] = v + splitter_sprite.offset
+
+    # default arrow sprite points up
+    arrow_img = ss_imgs["indication-arrow.png"]
+    arrow_img = arrow_img.scaled(QSize(42, 42))
+    arrow_img = arrow_img.transformed(QTransform().rotate(arrow_rot_deg))
+    arrow_sprite = Sprite(arrow_img)
+
+    offsets_to_use = []
+
+    # get offsets we will need
+    for splitter_side in (entity, entity.splitter_sibling):
+        for io_type in (IOType.INPUT, IOType.OUTPUT):
+            if splitter_side.has_priority(io_type):
+                offsets_to_use.append(arrow_offsets[(splitter_side.get_splitter_side(), io_type)])
+
+    for offset in offsets_to_use:
+        arrow_sprite.offset = offset
+        ans.add(arrow_sprite)
+
     return ans
 
 
@@ -388,7 +461,7 @@ def get_underground_belt_sprite(entity: BPEntity) -> Sprite:
 
 def get_sprite_by_entity(entity: BPEntity) -> Sprite:
 
-    entity_key = (entity.name, entity.direction, entity.type, entity.bend)
+    entity_key = (entity.name, entity.direction, entity.type, entity.bend, entity.input_priority, entity.output_priority)
 
     if entity_key not in sprites:
 

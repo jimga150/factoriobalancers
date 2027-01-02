@@ -138,6 +138,9 @@ class Priority(enum.Enum):
     def __ne__(self, other):
         return not (self == other)
 
+    def __hash__(self):
+        return self.value
+
 
 class BeltLevel:
     def __init__(self, name: str, underground_length: int):
