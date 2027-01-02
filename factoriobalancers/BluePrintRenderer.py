@@ -96,6 +96,7 @@ def fetch_assets():
         logger.debug(f"Copying: {source_file} -> {dest_ss_path}")
         shutil.copyfile(source_file, dest_ss_path)
 
+    # pull entities of interest
     entity_dirs = ["base", "space-age"]
     entity_dirs = [
         game_directory / x / "graphics" / "entity" for x in entity_dirs
