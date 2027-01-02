@@ -344,6 +344,13 @@ class BPEntity:
         ans["output_priority"] = str(self.output_priority)
         ans["input_priority"] = str(self.input_priority)
 
+        if self.filter:
+            ans["filter"] = {
+                "comparator": "=",
+                "name": "deconstruction-planner",
+                "quality": "normal"
+            }
+
         return ans
 
     @property
