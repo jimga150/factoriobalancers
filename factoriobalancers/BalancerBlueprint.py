@@ -1543,18 +1543,18 @@ class BalancerBlueprint:
 
         for y in range(self.height):
             for x in range(self.width):
-                
+
                 entity = self.entity_grid[y][x]
-                
+
                 new_direction = entity.direction.reverse
                 new_direction = new_direction.turn(entity.bend.reverse)
                 entity.direction = new_direction
-                
+
                 entity.type = entity.type.reverse
 
                 old_in_pri = entity.input_priority
-                entity.input_priority = entity.output_priority
-                entity.output_priority = old_in_pri
+                entity.input_priority = entity.output_priority.reverse
+                entity.output_priority = old_in_pri.reverse
 
         if common.debug:
             BluePrintRenderer.renderBpToFile(self, "bp_reverse_pre_enum")
@@ -1592,6 +1592,9 @@ class BalancerBlueprint:
 
                 entity.bend = entity.bend.reverse
                 entity.direction = entity.direction.flip(axis)
+
+                entity.output_priority = entity.output_priority.reverse
+                entity.input_priority = entity.input_priority.reverse
 
                 new_entity_grid[new_y][new_x] = entity
 
