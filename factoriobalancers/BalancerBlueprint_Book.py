@@ -12,7 +12,7 @@ from factoriobalancers.BPEntity import (
     Direction,
     IOType,
 )
-from factoriobalancers import BalancerBlueprint
+from factoriobalancers.BalancerBlueprint import BalancerBlueprint, EntityGrid
 
 logger = common.setup_logger(__name__)
 
@@ -70,7 +70,7 @@ def make_NxN(
     group_outputs: bool = False,
     prove: bool = False,
     force_inline: bool = False,
-) -> BalancerBlueprint.BalancerBlueprint:
+) -> BalancerBlueprint:
 
     max_sat_n = 4
 
@@ -87,14 +87,14 @@ def make_NxN(
 
     if cached_bp_name in balancer_blueprint_strs:
         logger.debug(f"Found cached blueprint for {cached_bp_name}")
-        ans = BalancerBlueprint.BalancerBlueprint.from_bp_str(
+        ans = BalancerBlueprint.from_bp_str(
             balancer_blueprint_strs[cached_bp_name]
         )
         ans.rotate_to(Direction.RIGHT)
         if tu and num_ios > 2:
-            ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_endtoend(ans)
+            ans = BalancerBlueprint.combine_balancers_endtoend(ans)
     elif num_ios <= max_sat_n:
-        ans = BalancerBlueprint.BalancerBlueprint.from_balancer_network(
+        ans = BalancerBlueprint.from_balancer_network(
             BalancerNetwork_Book.make_NxN(num_ios, tu),
             level,
             group_inputs,
@@ -115,7 +115,7 @@ def make_NxN(
                 prove=False,
                 force_inline=force_inline,
             )
-            upstream = BalancerBlueprint.BalancerBlueprint.combine_balancers_sidebyside(
+            upstream = BalancerBlueprint.combine_balancers_sidebyside(
                 upstream, group_inputs
             )
 
@@ -129,11 +129,11 @@ def make_NxN(
                 prove=False,
                 force_inline=force_inline,
             )
-            downstream = BalancerBlueprint.BalancerBlueprint.combine_balancers_sidebyside(
+            downstream = BalancerBlueprint.combine_balancers_sidebyside(
                 downstream, True
             )
 
-            ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_endtoend(
+            ans = BalancerBlueprint.combine_balancers_endtoend(
                 upstream, downstream
             )
 
@@ -148,7 +148,7 @@ def make_NxN(
                 prove=False,
                 force_inline=force_inline,
             )
-            ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_sidebyside(
+            ans = BalancerBlueprint.combine_balancers_sidebyside(
                 ans, group_inputs
             )
     else:
@@ -184,7 +184,7 @@ def make_NxM(
     group_inputs: bool = False,
     group_outputs: bool = False,
     prove: bool = False,
-) -> BalancerBlueprint.BalancerBlueprint:
+) -> BalancerBlueprint:
 
     start = time.time()
 
@@ -196,7 +196,7 @@ def make_NxM(
     if (max(num_inputs, num_outputs) <= max_sat_n_non_tu and (not tu)) or (
         max(num_inputs, num_outputs) <= max_sat_n_tu and tu
     ):
-        ans = BalancerBlueprint.BalancerBlueprint.from_balancer_network(
+        ans = BalancerBlueprint.from_balancer_network(
             BalancerNetwork_Book.make_NxM(num_inputs, num_outputs, tu),
             level,
             group_inputs=group_inputs,
@@ -237,7 +237,7 @@ def make_NxM(
             group_outputs=group_outputs,
             tu=downstream_tu,
         )
-        ans = BalancerBlueprint.BalancerBlueprint.combine_balancers_endtoend(upstream, downstream)
+        ans = BalancerBlueprint.combine_balancers_endtoend(upstream, downstream)
 
     td_str = str(datetime.timedelta(seconds=(time.time() - start)) // 1000000 * 1000000)
     logger.debug(f"Generated {num_inputs}x{num_outputs} balancer in {td_str}")
@@ -250,7 +250,7 @@ def make_NxM(
     return ans
 
 
-def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprint:
+def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint:
 
     if num_ios <= 16:
         fpath = tap_folder / f"in_tap_{num_ios}.txt"
@@ -264,10 +264,10 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
 
     # add passovers to top
     right_belt = make_belt(Direction.RIGHT, BLBelt)
-    pover_entity_grid: BalancerBlueprint.EntityGrid = [[right_belt for _ in range(sub_tap_bp.width)] for _ in range(16)]
-    pover_bp = BalancerBlueprint.BalancerBlueprint.from_entity_grid(pover_entity_grid)
+    pover_entity_grid: EntityGrid = [[right_belt for _ in range(sub_tap_bp.width)] for _ in range(16)]
+    pover_bp = BalancerBlueprint.from_entity_grid(pover_entity_grid)
 
-    tap_right_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(pover_bp, sub_tap_bp)
+    tap_right_half = BalancerBlueprint.combine_raw_tb(pover_bp, sub_tap_bp)
 
     # add 16 tap of whatever layout needed to get started
 
@@ -303,7 +303,7 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
         tap_left_half = tap_16_ugnd_preamble_bp
 
         for _ in range(num_exts):
-            tap_left_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_bp)
+            tap_left_half = BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_bp)
 
         # tack cap onto the end of that
         fpath = tap_folder / f"in_tap_16_ext_cap_{ext_cap_n}.txt"
@@ -311,7 +311,7 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
         if io_type == IOType.OUTPUT:
             tap_ugnd_ext_cap_bp.reverse()
 
-        tap_left_half = BalancerBlueprint.BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_cap_bp)
+        tap_left_half = BalancerBlueprint.combine_raw_tb(tap_left_half, tap_ugnd_ext_cap_bp)
 
     else:
         # get 16 tap extended to small count
@@ -320,10 +320,10 @@ def get_tap(io_type: IOType, num_ios: int) -> BalancerBlueprint.BalancerBlueprin
         if io_type == IOType.OUTPUT:
             tap_left_half.reverse()
 
-    return BalancerBlueprint.BalancerBlueprint.combine_raw_lr(tap_left_half, tap_right_half)
+    return BalancerBlueprint.combine_raw_lr(tap_left_half, tap_right_half)
 
 
-def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprint:
+def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint:
 
     belt_entity = make_belt(Direction.RIGHT, level)
 
@@ -331,7 +331,7 @@ def make_1x1(level: BeltLevel = BLExpress) -> BalancerBlueprint.BalancerBlueprin
 
     entity_grid = [[belt_entity, belt_entity]]
 
-    return BalancerBlueprint.BalancerBlueprint.from_entity_grid(entity_grid)
+    return BalancerBlueprint.from_entity_grid(entity_grid)
 
 
 def make_belt(direction: Direction, level: BeltLevel = BLExpress) -> BPEntity:
