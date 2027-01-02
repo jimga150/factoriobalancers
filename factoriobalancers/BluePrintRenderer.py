@@ -133,7 +133,7 @@ def fetch_assets():
                 break
 
             source_file = str(full_ss_path)
-            logger.debug("Copying: {} -> {}".format(source_file, dest_ss_path))
+            logger.debug(f"Copying: {source_file} -> {dest_ss_path}")
 
             if full_ss_path.is_file():
                 shutil.copyfile(source_file, dest_ss_path)
