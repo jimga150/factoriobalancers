@@ -1556,6 +1556,11 @@ class BalancerBlueprint:
                 entity.input_priority = entity.output_priority.reverse
                 entity.output_priority = old_in_pri.reverse
 
+                # i could do some intelligent sleuthing and determine if i think this splitter NEEDs a blocking filter in the side underground case,
+                # but right now i have no need for that feature.
+                # What i do need is to remove this property so it doesnt end up aplying to input priorities that have been commuted to the output.
+                entity.filter = False
+
         if common.debug:
             BluePrintRenderer.renderBpToFile(self, "bp_reverse_pre_enum")
 
