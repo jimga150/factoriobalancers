@@ -23,7 +23,7 @@ class Rotation(enum.Enum):
 
 
 class Axis(enum.Enum):
-    VERTICAL = (0,)
+    VERTICAL = 0,
     HORIZONTAL = 1
 
 
