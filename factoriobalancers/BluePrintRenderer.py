@@ -178,7 +178,10 @@ class Sprite:
         offset = copy.deepcopy(arg.offset)
         return Sprite(img, offset)
 
-    def add(self, other: Sprite) -> Sprite:
+    def add(self, other: Sprite | QImage) -> Sprite:
+
+        if isinstance(other, QImage):
+            other = Sprite(other)
 
         new_offset = QPoint(
             min(self.offset.x(), other.offset.x()),
