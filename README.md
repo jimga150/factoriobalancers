@@ -5,7 +5,10 @@ Generates balancers for Factorio. Using a combination of pre-cached balancers an
 - Balancer blueprint generation
   - NxM
   - TU (Throughput Unlimited)
-  - Universal (in progress)
+  - ~~Universal~~ (in progress)
+    - These balancers are fully input and output balanced, and thus can function as any NxM balancer, where N and M are less than or equal to the number of inputs and outputs the universal balancer has, respectively.
+    - See https://www.reddit.com/r/factorio/comments/a5ferf/i_present_to_you_the_44_universal_balancer/
+      - https://factoriobin.com/post/ityauo
 - Balancer analysis
   - Partial/full input/output balancer
   - Partial/full TU
@@ -27,3 +30,9 @@ Generates balancers for Factorio. Using a combination of pre-cached balancers an
   - make buttons to start proofs
 - make it more obvious why a blank image is blank (FactorioNotFoundException)
 - cache NxM balancers?
+
+## Thanks
+- raynquist, for helping me work through balancer proofs and who's shoulders this project very much stands on
+- [tzwaan](https://www.reddit.com/user/tzwaan/), who came up with the Universal balancer idea
+- https://github.com/R-O-C-K-E-T
+- Wube, for making a game with emergent mechanics like this
